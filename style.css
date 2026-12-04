@@ -17,7 +17,7 @@ button.primary:active { background: #16362a; }
 button.primary:disabled { background: #aab5ac; border-color: #aab5ac; color: #26332b; }
 input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff; min-height: 44px; padding: 0 12px; font-size: 17px; max-width: 100%;
   -webkit-user-select: text; user-select: text; }
-.scroll { overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: pan-y; }
+.scroll { overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; touch-action: manipulation; }
 
 #app { height: 100%; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; background: #f3eee1; }
 #top { -webkit-flex: none; flex: none; min-height: 56px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
@@ -39,7 +39,7 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 #menu { -webkit-flex: 1 1 0%; flex: 1 1 0%; min-height: 0; margin: 0 -2px; }
 #menu-list { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
 .cell { width: 33.333%; padding: 2px; }
-.card { width: 100%; height: 100%; min-height: 72px; padding: 4px 8px 4px 5px; text-align: left; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; touch-action: pan-y; }
+.card { width: 100%; height: 100%; min-height: 72px; padding: 4px 8px 4px 5px; text-align: left; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; touch-action: manipulation; }
 .card img { -webkit-flex: none; flex: none; width: 78px; height: 52px; border-radius: 7px; margin-right: 8px; pointer-events: none; background: #e9e3d3; }
 .card-text { -webkit-flex: 1; flex: 1; min-width: 0; }
 .card-name { display: block; font-size: 18px; font-weight: 700; line-height: 1.15; }
@@ -65,9 +65,9 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 #clear { white-space: nowrap; }
 #lines { -webkit-flex: 1 1 0%; flex: 1 1 0%; min-height: 60px; border-top: 1px solid #e5e0d1; border-bottom: 1px solid #e5e0d1; }
 .empty { padding: 18px 8px; color: #59615a; }
-.line { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 4px 4px 4px 0; border-bottom: 1px solid #eeeadd; touch-action: pan-y; }
+.line { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 4px 4px 4px 0; border-bottom: 1px solid #eeeadd; touch-action: manipulation; }
 .line.sel { background: #e2ecdd; }
-.line button { touch-action: pan-y; }
+.line button { touch-action: manipulation; }
 .line-name { -webkit-flex: 1 1 0%; flex: 1 1 0%; min-width: 0; text-align: left; border: 0; background: none; padding: 2px 8px; line-height: 1.2; }
 .line-name b { display: block; font-size: 17px; }
 .line-name i { font-style: normal; color: #a23a29; font-weight: 700; }
@@ -113,7 +113,7 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 
 .today { -webkit-flex: none; flex: none; font-size: 20px; font-weight: 700; color: #214b3b; padding-bottom: 4px; }
 .hist { display: -webkit-flex; display: flex; padding: 3px 0; border-bottom: 1px solid #eeeadd; }
-.hist .open { -webkit-flex: 1; flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 4px; touch-action: pan-y; }
+.hist .open { -webkit-flex: 1; flex: 1; min-width: 0; text-align: left; border: 0; background: none; padding: 4px; touch-action: manipulation; }
 .hist .open b { font-size: 20px; margin-right: 10px; }
 .hist .open em { font-style: normal; font-weight: 700; color: #a23a29; margin-left: 10px; }
 .hist .open small { display: block; font-size: 15px; color: #59615a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
