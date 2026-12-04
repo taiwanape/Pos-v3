@@ -24,6 +24,7 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
   padding: 6px 12px; padding-left: calc(12px + env(safe-area-inset-left)); padding-right: calc(12px + env(safe-area-inset-right)); padding-top: calc(6px + env(safe-area-inset-top));
   background: #183a2d url(assets/hero.jpg) 52% 50% no-repeat; background-size: auto 150%; }
 #top h1 { -webkit-flex: 1; flex: 1; margin: 0; font-size: 24px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#top .phone { margin-left: 14px; font-size: 18px; color: #f6c945; letter-spacing: 1px; }
 .top-btn { margin-left: 8px; white-space: nowrap; font-weight: 700; }
 #voice-toggle[aria-pressed="false"] { color: #6b7069; }
 #voice-toggle.warn, .top-btn.warn { background: #f6c945; border-color: #f6c945; }
@@ -149,7 +150,7 @@ button.danger { color: #a23a29; border-color: #d8a79d; font-weight: 700; }
   #pay { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; }
 }
 @media (max-width: 700px) {
-  #top { min-height: 50px; background-image: none; } #top h1 { font-size: 18px; } .top-btn { padding: 0 9px; margin-left: 6px; font-size: 15px; }
+  #top { min-height: 50px; background-image: none; } #top h1 { font-size: 18px; } #top .phone { margin-left: 8px; font-size: 14px; letter-spacing: 0; } .top-btn { padding: 0 9px; margin-left: 6px; font-size: 15px; }
   .cell { width: 50%; } .card { min-height: 58px; } .card-egg { width: 44px; } .card-egg b { font-size: 14px; } .card-egg small { font-size: 12px; } .card img { width: 57px; height: 38px; margin-right: 6px; } .card-name, .card-price { font-size: 16px; }
   #main { padding: 5px; padding-bottom: calc(5px + env(safe-area-inset-bottom)); } #order-side { padding: 5px; }
   #qty-keys button { min-height: 44px; font-size: 18px; }
@@ -157,7 +158,7 @@ button.danger { color: #a23a29; border-color: #d8a79d; font-weight: 700; }
   #total { font-size: 24px; } #cash { font-size: 15px; }
   .hist .open em { float: right; }
 }
-@media (max-width: 480px) { #qty-keys div { width: 20%; } #qty-caption { font-size: 14px; padding-bottom: 0; } #sum > span { display: none; } }
+@media (max-width: 480px) { #top h1 { line-height: 1.15; } #top .phone { display: block; margin-left: 0; font-size: 13px; } #qty-keys div { width: 20%; } #qty-caption { font-size: 14px; padding-bottom: 0; } #sum > span { display: none; } }
 /* 橫放手機 */
 @media (orientation: landscape) and (max-height: 520px) {
   #top { min-height: 48px; background-image: none; padding-top: 2px; padding-bottom: 2px; } #order-side { width: 45%; }
