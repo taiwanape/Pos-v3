@@ -78,14 +78,7 @@
     });
   }
 
-  /* ---------- 菜單：分區上色；大小份合成一張，名字只看一次 ---------- */
-  function img(id) {
-    var i = el('img');
-    i.src = 'assets/menu/' + (id < 10 ? '0' : '') + id + '.jpg';
-    i.alt = '';
-    i.width = 78; i.height = 52;
-    return i;
-  }
+  /* ---------- 菜單：分區上色、不放圖，字放大；大小份合成一張 ---------- */
   function eggButton(item, cell) {
     var egg = btn('', 'card-egg', function () { addItem(item.id, true); }), eggPrice = el('small', '', '$' + (item.price + EGG));
     egg.setAttribute('data-id', item.id);
@@ -99,7 +92,7 @@
     card.setAttribute('data-id', item.id);
     var text = el('span', 'card-text'), count = el('span', 'card-count'), price = el('span', 'card-price', '$' + item.price);
     add(text, el('span', 'card-name', item.name), count, price);
-    add(card, img(item.id), text);
+    add(card, text);
     var cell = add(el('div', 'cell ' + sec), card);
     cards[item.id] = { card: card, base: 'card', count: count, price: price };
     if (item.canAddEgg) eggButton(item, cell);
@@ -117,7 +110,7 @@
       add(btns, card);
       cards[item.id] = { card: card, base: 'card half ' + (p[1] === '大' ? 'big' : 'small'), count: count, price: price };
     });
-    add(box, img(big.id), add(side, el('span', 'pair-name', name), btns));
+    add(box, add(side, el('span', 'pair-name', name), btns));
     return add(el('div', 'cell pair ' + sec), box);
   }
   function buildMenu() {
