@@ -49,9 +49,11 @@ try {
     await js('arguments[0].scrollIntoView({block:"nearest"});window.__n=window.__n||0;if(!window.__h){window.__h=1;window.__ev=[];["touchstart","touchend","click"].forEach(function(t){document.addEventListener(t,function(e){window.__ev.push(t+":"+e.isTrusted);if(t==="click")window.__n++},true)})}', { [ELEMENT]: id });
     const n = await js('return window.__n');
     for (let i = 0; i < 4; i++) {
-      await call('POST', S + '/actions', { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, origin: { [ELEMENT]: id }, x: 0, y: 0 }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 80 }, { type: 'pointerUp', button: 0 }] }] });
-      for (let k = 0; k < 12; k++) { if (await js('return window.__n') > n) return; await wait(250); }
-      console.log('tap not delivered, retry', i, JSON.stringify(await js('return window.__ev')));
+      // 依序試：元素點擊；觸控按下放開後再停一下，讓 touchend 立刻送出
+      if (i % 2 === 0) await call('POST', `${S}/element/${id}/click`, {});
+      else await call('POST', S + '/actions', { actions: [{ type: 'pointer', id: 'finger' + i, parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, origin: { [ELEMENT]: id }, x: 0, y: 0 }, { type: 'pointerDown', button: 0 }, { type: 'pointerUp', button: 0 }, { type: 'pause', duration: 500 }] }] });
+      for (let k = 0; k < 12; k++) { if (await js('return window.__n') > n) { console.log('TAP via', i % 2 ? 'touch actions' : 'element click', JSON.stringify(await js('return window.__ev'))); return; } await wait(250); }
+      console.log('tap not delivered', i % 2 ? 'touch actions' : 'element click', JSON.stringify(await js('return window.__ev')));
     }
     throw new Error('tap not delivered');
   };
