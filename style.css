@@ -217,6 +217,8 @@ h3.sub { margin: 10px 0 2px; font-size: 17px; color: #214b3b; }
   .pick-top b { font-size: 26px; } .pick button { padding: 0 8px; } .set .step { width: 44px; } .set-price { width: 54px; } .set .sold { width: 70px; }
 }
 @media (max-width: 480px) { .sec-head { width: 6px; font-size: 0; padding: 0; margin: 2px 1px; } #top h1 { line-height: 1.15; } #top .phone { display: block; margin-left: 0; font-size: 13px; } #qty-keys div { width: 20%; } #qty-caption { font-size: 14px; padding-bottom: 0; } #sum > span { display: none; } }
+/* 很窄的手機：煎類一列一張，名字與加蛋不擠 */
+@media (max-width: 400px) { .sec.two .cell { width: 100%; } }
 /* 橫放手機 */
 @media (orientation: landscape) and (max-height: 520px) {
   #top { min-height: 48px; background-image: none; padding-top: 2px; padding-bottom: 2px; } #order-side { width: 45%; }
