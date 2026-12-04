@@ -1,0 +1,34 @@
+name: test
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  webkit:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm i --no-save playwright && npx playwright install webkit
+      - run: node tests/e2e.mjs webkit shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: webkit, path: shots }
+  safari:
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-14, macos-15, macos-26] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo safaridriver --enable && xcrun simctl list devices available | grep -E 'iOS|iPad'
+      - name: macOS Safari
+        if: always()
+        run: node tests/safari.mjs mac https://taiwanape.github.io/Pos-v3/ shots
+      - name: iPad Simulator Safari
+        if: always()
+        run: node tests/safari.mjs ipad https://taiwanape.github.io/Pos-v3/ shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "${{ matrix.os }}", path: shots }

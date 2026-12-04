@@ -1,0 +1,485 @@
+(function () {
+  'use strict';
+  var EGG = 10, DRAFT = 'wujie_v3_draft', PAGE = 100;
+  var GROUPS = [['全部', null], ['煎類', [1, 2, 3, 4]], ['麵與羹', [5, 6, 20, 21, 9, 10, 11, 12, 13, 19]], ['湯品', [14, 15, 16]], ['小吃', [7, 8, 17, 18]]];
+  var SOURCE = { v1: '原版', v2: 'HTML 第二版', godot: 'Godot 版', v3: '新版' };
+  var pad = window.Legacy.pad, Store = window.Store, Voice = window.Voice, Legacy = window.Legacy;
+  var menu = [], byId = {}, cards = {}, qtyKeys = [];
+  // cart line: {id, name, egg, qty, unit}；id 為 0 表示舊訂單裡菜單已沒有的品項，原樣保留
+  var cart = [], selected = -1, dining = '外帶', cash = '', editing = null, saving = false, pendingUid = '';
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+  function btn(text, cls, fn) {
+    var b = el('button', cls, text);
+    b.type = 'button';
+    b.addEventListener('click', fn);
+    return b;
+  }
+  function empty(e) { while (e.firstChild) e.removeChild(e.firstChild); }
+  function add(parent) { for (var i = 1; i < arguments.length; i++) parent.appendChild(arguments[i]); return parent; }
+  function label(it) { return it.name + (it.egg ? '＋蛋' : ''); }
+  function total() { var t = 0; for (var i = 0; i < cart.length; i++) t += cart[i].unit * cart[i].qty; return t; }
+
+  /* ---------- 草稿：Safari 重新載入時保住還沒結帳的明細 ---------- */
+  function saveDraft() {
+    try {
+      if (!cart.length && !editing) localStorage.removeItem(DRAFT);
+      else localStorage.setItem(DRAFT, JSON.stringify({ cart: cart, dining: dining, cash: cash, editing: editing, uid: pendingUid }));
+    } catch (e) {}
+  }
+  function loadDraft() {
+    try {
+      var d = JSON.parse(localStorage.getItem(DRAFT));
+      if (d && d.cart) { cart = d.cart; dining = d.dining; cash = d.cash || ''; editing = d.editing || null; pendingUid = d.uid || ''; }
+    } catch (e) {}
+  }
+
+  /* ---------- 菜單 ---------- */
+  function buildMenu() {
+    var list = el('div');
+    list.id = 'menu-list';
+    menu.forEach(function (item) {
+      var card = btn('', 'card', function () { addItem(item.id); });
+      card.setAttribute('data-id', item.id);
+      var img = el('img');
+      img.src = 'assets/menu/' + (item.id < 10 ? '0' : '') + item.id + '.jpg';
+      img.alt = '';
+      img.width = 78; img.height = 52;
+      var text = el('span', 'card-text'), name = el('span', 'card-name'), parts = item.name.match(/^(.*?)(\(.*\))?$/);
+      add(name, document.createTextNode(parts[1]));
+      if (parts[2]) add(name, el('span', '', parts[2]));
+      var count = el('span', 'card-count');
+      add(text, name, count, el('span', 'card-price', '$' + item.price));
+      add(card, img, text);
+      var cell = add(el('div', 'cell'), card);
+      add(list, cell);
+      cards[item.id] = { cell: cell, card: card, count: count };
+    });
+    add($('menu'), list);
+    GROUPS.forEach(function (g, index) {
+      var b = btn(g[0], index === 0 ? 'on' : '', function () {
+        var all = $('filters').children;
+        for (var i = 0; i < all.length; i++) all[i].className = i === index ? 'on' : '';
+        menu.forEach(function (m) { cards[m.id].cell.hidden = !!g[1] && g[1].indexOf(m.id) < 0; });
+        $('menu').scrollTop = 0;
+      });
+      add($('filters'), b);
+    });
+    for (var n = 1; n <= 10; n++) (function (amount) {
+      var b = btn(String(amount), '', function () { setQty(amount); });
+      b.setAttribute('aria-label', '改為 ' + amount + ' 份');
+      qtyKeys.push(b);
+      add($('qty-keys'), add(el('div'), b));
+    }(n));
+  }
+
+  function addItem(id) {
+    Voice.play(id);
+    var item = byId[id];
+    for (var i = 0; i < cart.length; i++) {
+      if (cart[i].id === id && !cart[i].egg && cart[i].unit === item.price) { cart[i].qty++; select(i); return; }
+    }
+    cart.push({ id: id, name: item.name, egg: false, qty: 1, unit: item.price });
+    select(cart.length - 1);
+  }
+  function select(i) { selected = i; render(); reveal(); }
+  function reveal() {
+    var box = $('lines'), row = box.children[selected];
+    if (selected < 0 || !row) return;
+    var b = box.getBoundingClientRect(), r = row.getBoundingClientRect();
+    if (r.top < b.top) box.scrollTop -= b.top - r.top;
+    else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
+  }
+  function setQty(n) { if (cart[selected]) { cart[selected].qty = n; render(); } }
+  function step(i, delta) {
+    cart[i].qty += delta;
+    if (cart[i].qty < 1) { cart.splice(i, 1); selected = -1; render(); } else select(i);
+  }
+  // 每按一次切換一份，與原版、Godot 版相同
+  function toggleEgg(i) {
+    var line = cart[i], egg = !line.egg, unit = line.unit + (egg ? EGG : -EGG);
+    line.qty--;
+    if (line.qty < 1) cart.splice(i, 1);
+    for (var k = 0; k < cart.length; k++) {
+      if (cart[k].id === line.id && cart[k].egg === egg && cart[k].unit === unit) { cart[k].qty++; select(k); return; }
+    }
+    cart.push({ id: line.id, name: line.name, egg: egg, qty: 1, unit: unit });
+    select(cart.length - 1);
+  }
+  function reset() { cart = []; selected = -1; dining = '外帶'; cash = ''; editing = null; pendingUid = ''; render(); }
+
+  /* ---------- 訂單畫面 ---------- */
+  function render() {
+    var box = $('lines'), keep = box.scrollTop, sum = total(), counts = {};
+    empty(box);
+    if (!cart.length) add(box, el('div', 'empty', editing ? '這筆訂單目前沒有餐點。' : '點左側或上方餐點加入。'));
+    cart.forEach(function (line, i) {
+      counts[line.id] = (counts[line.id] || 0) + line.qty;
+      var row = el('div', 'line' + (i === selected ? ' sel' : ''));
+      var name = btn('', 'line-name', function () { select(i); });
+      add(name, el('b', '', label(line)), el('i', '', '$' + line.unit * line.qty));
+      add(row, name);
+      if (line.id && byId[line.id] && byId[line.id].canAddEgg) {
+        add(row, btn(line.egg ? '去蛋' : '＋蛋 $' + EGG, 'egg' + (line.egg ? ' on' : ''), function () { toggleEgg(i); }));
+      }
+      var minus = btn('−', 'step', function () { step(i, -1); }), plus = btn('＋', 'step', function () { step(i, 1); });
+      minus.setAttribute('aria-label', label(line) + ' 減一份');
+      plus.setAttribute('aria-label', label(line) + ' 加一份');
+      add(row, minus, el('span', 'num', String(line.qty)), plus);
+      add(box, row);
+    });
+    box.scrollTop = keep;
+    var current = cart[selected];
+    $('qty-caption').textContent = current ? '份數：' + label(current) : '先點餐點，再按份數';
+    qtyKeys.forEach(function (b, i) {
+      b.disabled = !current;
+      b.className = current && current.qty === i + 1 ? 'on' : '';
+    });
+    menu.forEach(function (m) {
+      var n = counts[m.id] || 0, c = cards[m.id];
+      c.count.textContent = '×' + n;
+      c.count.hidden = !n;
+      c.card.className = 'card' + (n ? ' has' : '') + (current && current.id === m.id ? ' sel' : '');
+    });
+    $('total').textContent = '$' + sum;
+    $('order-title').textContent = editing ? '修改 ' + pad(editing.queue) + ' 號' : '本筆訂單';
+    $('order-head').className = editing ? 'editing' : '';
+    $('clear').textContent = editing ? '取消修改' : '清空';
+    $('clear').disabled = !cart.length && !editing;
+    var d = $('dining').children;
+    for (var i = 0; i < d.length; i++) {
+      var on = d[i].getAttribute('data-dining') === dining;
+      d[i].className = on ? 'on' : '';
+      d[i].setAttribute('aria-pressed', String(on));
+    }
+    var c = $('cash');
+    empty(c);
+    if (cash === '') c.textContent = '輸入現金';
+    else {
+      var diff = +cash - sum;
+      add(c, document.createTextNode('收現 $' + cash), el('br'), document.createTextNode(diff >= 0 ? '找零 $' + diff : '尚差 $' + -diff));
+    }
+    $('checkout').disabled = !cart.length || saving;
+    $('checkout').textContent = editing ? '儲存修改' : '結帳';
+    saveDraft();
+  }
+
+  /* ---------- 浮窗 ---------- */
+  var returnFocus = null;
+  function dialog(title, wide) {
+    var layer = $('layer');
+    if (layer.hidden) returnFocus = document.activeElement;
+    empty(layer);
+    var box = el('div', 'dialog' + (wide ? ' wide' : '')), head = el('div', 'dialog-head'), body = el('div', 'dialog-body scroll'), foot = el('div', 'dialog-foot');
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', title);
+    var x = btn('關閉', 'plain', close);
+    add(head, el('h2', '', title), x);
+    add(layer, add(box, head, body, foot));
+    layer.hidden = false;
+    $('app').setAttribute('aria-hidden', 'true');
+    x.focus();
+    return { body: body, foot: foot, head: head };
+  }
+  function close() {
+    $('layer').hidden = true;
+    empty($('layer'));
+    $('app').removeAttribute('aria-hidden');
+    if (returnFocus && returnFocus.focus && document.body.contains(returnFocus)) returnFocus.focus();
+  }
+  function notice(title, text) {
+    var d = dialog(title);
+    add(d.body, el('p', 'note', text));
+    add(d.foot, add(el('div', 'row'), btn('確定', 'primary', close)));
+  }
+  function confirm(title, text, yes, fn) {
+    var d = dialog(title);
+    if (text) add(d.body, el('p', 'note', text));
+    add(d.foot, add(el('div', 'row'), btn('返回', '', close), btn(yes, 'primary', function () { close(); fn(); })));
+  }
+  function storageError() {
+    notice('訂單沒有儲存', '瀏覽器無法寫入紀錄，餐點仍保留在明細中。請確認不是無痕視窗、裝置還有儲存空間，再按一次結帳。');
+  }
+
+  /* ---------- 現金與結帳 ---------- */
+  function cashDialog() {
+    var d = dialog('輸入現金'), money = el('div', 'money'), vals = [];
+    ['合計', '收現', '找零'].forEach(function (t, i) {
+      var cell = el('div', i === 2 ? 'change' : '', ''), name = el('span', '', t), b = el('b');
+      vals.push({ name: name, b: b });
+      add(money, add(cell, name, b));
+    });
+    function show() {
+      var t = total(), paid = cash === '' ? t : +cash, diff = paid - t;
+      vals[0].b.textContent = '$' + t;
+      vals[1].b.textContent = cash === '' ? '—' : '$' + cash;
+      vals[2].name.textContent = diff >= 0 ? '找零' : '尚差';
+      vals[2].b.textContent = '$' + Math.abs(diff);
+      render();
+    }
+    var quick = el('div', 'row');
+    add(quick, btn('剛好', '', function () { cash = String(total()); show(); }));
+    [100, 500, 1000].forEach(function (n) { add(quick, btn('$' + n, '', function () { cash = String(n); show(); })); });
+    var keys = el('div', 'pad');
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '清除', '0', '⌫'].forEach(function (k) {
+      add(keys, add(el('div'), btn(k, '', function () {
+        if (k === '清除') cash = '';
+        else if (k === '⌫') cash = cash.slice(0, -1);
+        else if (cash.length < 6) cash = String(+(cash + k));
+        show();
+      })));
+    });
+    add(d.body, money, quick, keys);
+    var go = btn(editing ? '儲存修改' : '結帳', 'primary', function () { close(); checkout(); });
+    go.disabled = !cart.length;
+    add(d.foot, add(el('div', 'row'), btn('完成', '', close), go));
+    show();
+  }
+
+  function checkout() {
+    if (!cart.length || saving) return;
+    var sum = total(), paid = cash === '' ? sum : +cash;
+    if (paid < sum) { notice('現金不足', '尚差 $' + (sum - paid) + '，請確認收現金額。'); return; }
+    var body = { items: JSON.parse(JSON.stringify(cart)), dining: dining, total: sum, cash: paid };
+    saving = true;
+    if (!editing && !pendingUid) pendingUid = Store.newUid();
+    render();
+    function done(err, order) {
+      saving = false;
+      if (err || !order) { render(); storageError(); return; }
+      var edited = !!editing;
+      reset();
+      receipt(order, edited ? '已儲存修改' : '結帳完成');
+    }
+    if (editing) Store.update(editing.uid, body, done); else Store.create(pendingUid, body, done);
+  }
+
+  function itemRows(order) {
+    var rows = el('div', 'rows');
+    order.items.forEach(function (it) {
+      add(rows, add(el('div'), el('span', '', label(it)), el('span', '', '× ' + it.qty), el('span', '', '$' + it.unit * it.qty)));
+    });
+    return rows;
+  }
+  function receipt(order, title, fromHistory) {
+    var d = dialog(title);
+    add(d.body, add(el('div', 'ticket'), document.createTextNode('取餐號'), el('b', '', pad(order.queue) + ' 號'), document.createTextNode(order.dining)),
+      el('p', 'note small', order.date + ' ' + order.time + (order.edited ? '　修改於 ' + order.edited : '') + (order.source !== 'v3' ? '　來自' + (SOURCE[order.source] || order.source) : '')), itemRows(order));
+    var money = el('div', 'money');
+    [['合計', order.total], ['收現', order.cash], [order.change < 0 ? '尚差' : '找零', Math.abs(order.change)]].forEach(function (m, i) {
+      add(money, add(el('div', i === 2 ? 'change' : ''), document.createTextNode(m[0]), el('b', '', '$' + m[1])));
+    });
+    add(d.foot, money);
+    var row = el('div', 'row');
+    if (fromHistory) add(row, btn('回紀錄', '', function () { history(); }));
+    add(row, btn('修改訂單', '', function () { requestEdit(order); }), btn('列印收據', '', function () { print(order); }), btn('完成', 'primary', close));
+    add(d.foot, row);
+  }
+  function print(order) {
+    var p = $('print');
+    empty(p);
+    add(p, el('h1', '', '五結大腸麵線'), el('h2', '', order.dining + ' ' + pad(order.queue) + ' 號'), el('p', '', order.date + ' ' + order.time));
+    order.items.forEach(function (it) { add(p, add(el('div'), el('span', '', label(it) + ' ×' + it.qty), el('span', '', '$' + it.unit * it.qty))); });
+    add(p, el('h1', '', '合計 $' + order.total), el('p', '', '收現 $' + order.cash + '　找零 $' + order.change), el('p', '', '謝謝光臨'));
+    window.print();
+  }
+
+  /* ---------- 購買紀錄 ---------- */
+  var view = { date: '', search: '', limit: PAGE };
+  function sumOf(list) { var t = 0; list.forEach(function (o) { t += o.total; }); return t; }
+  function history(fresh) {
+    var today = Store.now().date;
+    if (fresh) view = { date: today, search: '', limit: PAGE };
+    var d = dialog('購買紀錄', true), top = el('div', 'today', '讀取中…'), tools = el('div', 'row'), list = el('div');
+    var pick = el('select'), find = el('input');
+    pick.setAttribute('aria-label', '日期');
+    find.type = 'tel';
+    find.placeholder = '輸入單號';
+    find.setAttribute('aria-label', '單號');
+    find.value = view.search;
+    add(tools, pick, find);
+    d.head.parentNode.insertBefore(top, d.body);
+    d.head.parentNode.insertBefore(tools, d.body);
+    add(d.body, list);
+    var orders = [];
+    function draw() {
+      empty(list);
+      var key = view.search.replace(/\D/g, ''), hits = orders.filter(function (o) { return !key || o.queue === +key; });
+      if (!hits.length) add(list, el('div', 'empty', key ? '這個日期沒有 ' + pad(key) + ' 號。' : '沒有購買紀錄。'));
+      hits.slice(0, view.limit).forEach(function (o) {
+        var row = el('div', 'hist'), open = btn('', 'open', function () { receipt(o, '訂單明細', true); });
+        add(open, el('b', '', pad(o.queue) + ' 號'), document.createTextNode(o.dining), el('em', '', '$' + o.total),
+          el('small', '', (view.date ? '' : o.date + ' ') + o.time + '　' + o.items.map(function (it) { return label(it) + '×' + it.qty; }).join('、')));
+        add(list, add(row, open, btn('修改', 'fix', function () { requestEdit(o); })));
+      });
+      if (hits.length > view.limit) add(list, btn('顯示更多', '', function () { view.limit += PAGE; draw(); }));
+    }
+    function load() {
+      Store.list(view.date, function (err, out) {
+        if (err) { top.textContent = '讀不到購買紀錄，請重新整理頁面。'; return; }
+        orders = out;
+        draw();
+      });
+    }
+    pick.addEventListener('change', function () { view.date = pick.value; view.limit = PAGE; load(); });
+    find.addEventListener('input', function () { view.search = find.value; draw(); });
+    Store.list(today, function (err, out) { if (!err) top.textContent = '今日 ' + out.length + ' 筆　營收 $' + sumOf(out); });
+    Store.dates(function (err, dates) {
+      dates = dates || [];
+      if (dates.indexOf(today) < 0) dates.unshift(today);
+      dates.forEach(function (day) { add(pick, option(day, day === today ? '今日 ' + day : day)); });
+      add(pick, option('', '全部日期'));
+      pick.value = view.date;
+      load();
+    });
+    add(d.foot, add(el('div', 'row'), btn('銷售統計', '', report), btn('匯出 CSV', '', function () {
+      var day = view.date;
+      if (!orders.length) { notice('沒有資料', '這個日期沒有購買紀錄。'); return; }
+      download('五結營業紀錄-' + (day || '全部') + '.csv', Legacy.csv(orders), 'text/csv;charset=utf-8');
+    }), btn('備份／舊紀錄', '', transfer)));
+  }
+  function option(value, text) { var o = el('option', '', text); o.value = value; return o; }
+
+  function report() {
+    var day = view.date;
+    Store.list(day, function (err, list) {
+      if (err) { notice('讀取失敗', '請重新整理頁面。'); return; }
+      var d = dialog('銷售統計'), count = {}, eggs = 0;
+      list.forEach(function (o) { o.items.forEach(function (it) { count[it.name] = (count[it.name] || 0) + it.qty; if (it.egg) eggs += it.qty; }); });
+      add(d.body, el('div', 'today', (day || '全部日期') + '　' + list.length + ' 筆　營收 $' + sumOf(list)));
+      var rows = el('div', 'rows');
+      Object.keys(count).sort(function (a, b) { return count[b] - count[a]; }).forEach(function (n) { add(rows, add(el('div'), el('span', '', n), el('span', '', count[n] + ' 份'))); });
+      if (eggs) add(rows, add(el('div'), el('span', '', '加蛋'), el('span', '', eggs + ' 份')));
+      add(d.body, rows);
+      add(d.foot, add(el('div', 'row'), btn('回紀錄', '', function () { history(); }), btn('完成', 'primary', close)));
+    });
+  }
+
+  function requestEdit(order) {
+    // 以資料庫目前內容為準
+    Store.get(order.uid, function (err, fresh) {
+      if (err || !fresh) { notice('讀取失敗', '找不到這筆訂單，請重新整理頁面。'); return; }
+      if (cart.length || editing) confirm('載入 ' + pad(fresh.queue) + ' 號？', '目前還沒結帳的明細會被取代。', '載入這筆', function () { edit(fresh); });
+      else { close(); edit(fresh); }
+    });
+  }
+  function edit(order) {
+    cart = JSON.parse(JSON.stringify(order.items));
+    selected = -1;
+    dining = order.dining;
+    cash = String(order.cash);
+    editing = { uid: order.uid, queue: order.queue };
+    pendingUid = '';
+    render();
+  }
+
+  /* ---------- 備份與舊紀錄 ---------- */
+  function transfer() {
+    var d = dialog('備份與舊紀錄');
+    add(d.body, el('p', 'note', '同一台裝置、同一個瀏覽器用過的舊版，可以直接找出紀錄匯入。舊版的資料只會被讀取，不會更動；重複匯入會自動略過。'));
+    var found = el('p', 'note small', '正在找舊版紀錄…'), go = btn('匯入找到的舊紀錄', 'primary');
+    go.disabled = true;
+    add(d.body, found, add(el('div', 'row'), go));
+    Legacy.scan(menu, function (r) {
+      var all = r.v1.concat(r.v2, r.godot);
+      found.textContent = '原版 ' + r.v1.length + ' 筆、HTML 第二版 ' + r.v2.length + ' 筆、Godot 版 ' + r.godot.length + ' 筆';
+      go.disabled = !all.length;
+      go.addEventListener('click', function () { runImport(all); });
+    });
+    add(d.body, el('p', 'note', '換裝置時：在舊裝置存備份檔，再到新裝置選檔匯入。也能讀第二版與 Godot 版匯出的 CSV。'));
+    var file = el('input');
+    file.type = 'file';
+    file.accept = '.json,.csv,application/json,text/csv,text/plain';
+    file.setAttribute('aria-label', '選擇備份或 CSV');
+    file.style.width = '100%';
+    file.style.paddingTop = '8px';
+    file.addEventListener('change', function () {
+      if (!file.files[0]) return;
+      var reader = new FileReader();
+      reader.onerror = function () { notice('讀取失敗', '無法開啟這個檔案。'); };
+      reader.onload = function () {
+        var list = null;
+        try { list = Legacy.parseFile(String(reader.result), menu); } catch (e) {}
+        if (!list || !list.length) { notice('沒有匯入', '檔案裡找不到可辨識的訂單。'); return; }
+        runImport(list);
+      };
+      reader.readAsText(file.files[0]);
+    });
+    add(d.body, file);
+    add(d.foot, add(el('div', 'row'), btn('回紀錄', '', function () { history(); }), btn('存備份檔', '', function () {
+      Store.list('', function (err, list) {
+        if (err || !list.length) { notice('沒有備份', err ? '讀不到紀錄，請重新整理頁面。' : '目前沒有購買紀錄。'); return; }
+        download('五結點餐備份-' + Store.now().date + '.json', JSON.stringify({ app: 'wujie-pos-v3', version: 1, orders: list }), 'application/json');
+      });
+    })));
+  }
+  function runImport(list) {
+    Store.importAll(list, function (err, r) {
+      if (err) { notice('匯入失敗', '紀錄沒有寫入，請確認儲存空間後再試。'); return; }
+      view = { date: '', search: '', limit: PAGE };
+      notice('匯入完成', '新增 ' + r.added + ' 筆，略過已有的 ' + r.skipped + ' 筆。');
+    });
+  }
+  function download(name, text, type) {
+    var url = URL.createObjectURL(new Blob([text], { type: type })), a = el('a');
+    a.href = url;
+    if ('download' in a) a.download = name; else a.target = '_blank';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+  }
+
+  /* ---------- 啟動 ---------- */
+  function fit() { $('app').style.height = window.innerHeight + 'px'; reveal(); }
+  function start() {
+    menu.forEach(function (m) { byId[m.id] = m; });
+    buildMenu();
+    loadDraft();
+    render();
+    fit();
+    Voice.preload(menu.map(function (m) { return m.id; }));
+    window.addEventListener('resize', fit);
+    window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+    $('history-open').addEventListener('click', function () { history(true); });
+    $('cash').addEventListener('click', cashDialog);
+    $('checkout').addEventListener('click', checkout);
+    $('clear').addEventListener('click', function () {
+      if (editing) confirm('取消修改？', '原訂單會維持不變。', '取消修改', reset);
+      else confirm('清空目前明細？', '', '清空', reset);
+    });
+    for (var i = 0; i < 2; i++) (function (b) {
+      b.addEventListener('click', function () { dining = b.getAttribute('data-dining'); render(); });
+    }($('dining').children[i]));
+    var v = $('voice-toggle'), blocked = false;
+    Voice.onstate = function (on, isBlocked) {
+      blocked = isBlocked;
+      v.textContent = isBlocked ? '重試語音' : on ? '語音 開' : '語音 關';
+      v.className = 'top-btn' + (isBlocked ? ' warn' : '');
+      v.setAttribute('aria-pressed', String(on));
+    };
+    Voice.onstate(Voice.enabled(), false);
+    v.addEventListener('click', function () { if (blocked) Voice.retry(); else Voice.set(!Voice.enabled()); });
+    document.addEventListener('keydown', function (e) {
+      if ((e.key === 'Escape' || e.keyCode === 27) && !$('layer').hidden) close();
+    });
+    try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(null, function () {}); } catch (e) {}
+    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(null, function () {});
+    document.documentElement.setAttribute('data-ready', '1');
+  }
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', 'menu.json');
+  xhr.onload = function () {
+    try { menu = JSON.parse(xhr.responseText); } catch (e) { xhr.onerror(); return; }
+    start();
+  };
+  xhr.onerror = function () { $('lines').textContent = '菜單讀取失敗，請確認網路後重新整理。'; };
+  xhr.send();
+}());

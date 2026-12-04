@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>五結大腸麵線 點餐</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#183a2d">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="assets/icon.png">
+<link rel="apple-touch-icon" href="assets/icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <h1>五結大腸麵線</h1>
+    <button type="button" id="voice-toggle" class="top-btn" aria-pressed="true">語音 開</button>
+    <button type="button" id="history-open" class="top-btn">購買紀錄</button>
+  </header>
+  <main id="main">
+    <section id="menu-side" aria-label="菜單">
+      <div id="filters"></div>
+      <div id="menu" class="scroll"></div>
+      <div id="qty">
+        <div id="qty-caption">先點餐點，再按份數</div>
+        <div id="qty-keys"></div>
+      </div>
+    </section>
+    <section id="order-side" aria-label="訂單">
+      <div id="order-head">
+        <strong id="order-title">本筆訂單</strong>
+        <div id="dining" role="group" aria-label="用餐方式"><button type="button" data-dining="外帶">外帶</button><button type="button" data-dining="內用">內用</button></div>
+        <button type="button" id="clear" class="plain">清空</button>
+      </div>
+      <div id="lines" class="scroll"></div>
+      <div id="pay">
+        <div id="sum"><span>合計</span> <strong id="total">$0</strong></div>
+        <button type="button" id="cash" class="plain">輸入現金</button>
+        <button type="button" id="checkout" class="primary">結帳</button>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="layer" hidden></div>
+<div id="print" aria-hidden="true"></div>
+<noscript>請開啟 JavaScript。</noscript>
+<script src="legacy.js"></script>
+<script src="store.js"></script>
+<script src="voice.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

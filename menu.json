@@ -1,0 +1,111 @@
+[
+  {
+    "id": 1,
+    "name": "綜合煎",
+    "price": 85,
+    "canAddEgg": true
+  },
+  {
+    "id": 2,
+    "name": "蚵仔煎",
+    "price": 75,
+    "canAddEgg": true
+  },
+  {
+    "id": 3,
+    "name": "蝦仔煎",
+    "price": 75,
+    "canAddEgg": true
+  },
+  {
+    "id": 4,
+    "name": "蛋煎",
+    "price": 65,
+    "canAddEgg": true
+  },
+  {
+    "id": 5,
+    "name": "大腸麵線(大)",
+    "price": 60
+  },
+  {
+    "id": 6,
+    "name": "大腸麵線(小)",
+    "price": 50
+  },
+  {
+    "id": 20,
+    "name": "清麵線(大)",
+    "price": 55
+  },
+  {
+    "id": 21,
+    "name": "清麵線(小)",
+    "price": 45
+  },
+  {
+    "id": 7,
+    "name": "臭豆腐",
+    "price": 55
+  },
+  {
+    "id": 8,
+    "name": "炸餛飩",
+    "price": 45
+  },
+  {
+    "id": 9,
+    "name": "米粉羹(大)",
+    "price": 40
+  },
+  {
+    "id": 10,
+    "name": "米粉羹(小)",
+    "price": 35
+  },
+  {
+    "id": 11,
+    "name": "餛飩麵",
+    "price": 45
+  },
+  {
+    "id": 12,
+    "name": "陽春麵",
+    "price": 45
+  },
+  {
+    "id": 13,
+    "name": "乾麵(小)",
+    "price": 45
+  },
+  {
+    "id": 19,
+    "name": "乾麵(大)",
+    "price": 55
+  },
+  {
+    "id": 14,
+    "name": "魚丸湯",
+    "price": 45
+  },
+  {
+    "id": 15,
+    "name": "貢丸湯",
+    "price": 45
+  },
+  {
+    "id": 16,
+    "name": "餛飩湯",
+    "price": 45
+  },
+  {
+    "id": 17,
+    "name": "一串心",
+    "price": 20
+  },
+  {
+    "id": 18,
+    "name": "茶葉蛋",
+    "price": 15
+  }
+]
