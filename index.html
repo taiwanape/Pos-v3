@@ -15,6 +15,7 @@
   <header id="top">
     <h1>五結大腸麵線</h1>
     <button type="button" id="voice-toggle" class="top-btn" aria-pressed="true">語音 開</button>
+    <button type="button" id="backup-due" class="top-btn warn" hidden>該備份了</button>
     <button type="button" id="history-open" class="top-btn">購買紀錄</button>
   </header>
   <main id="main">
@@ -33,6 +34,7 @@
         <button type="button" id="clear" class="plain">清空</button>
       </div>
       <div id="lines" class="scroll"></div>
+      <div id="quick" class="row" role="group" aria-label="收整張鈔票直接結帳"></div>
       <div id="pay">
         <div id="sum"><span>合計</span> <strong id="total">$0</strong></div>
         <button type="button" id="cash" class="plain">輸入現金</button>

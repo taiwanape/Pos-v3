@@ -254,6 +254,84 @@ test('備份檔換裝置還原；v2 與 Godot CSV 匯入', async () => {
   await b.ctx.close();
 });
 
+test('卡片直接加蛋、收整張鈔票一鍵結帳、作廢與恢復', async () => {
+  const { ctx, page } = await open(1180, 820);
+  const egg = id => page.locator(`.card-egg[data-id="${id}"]`);
+  assert.equal(await page.locator('.card-egg').count(), 4);
+  await egg(2).tap(); await egg(2).tap(); await card(page, 2).tap();
+  assert.deepEqual(await page.$$eval('.line', l => l.map(x => x.querySelector('b').textContent + x.querySelector('.num').textContent)), ['蚵仔煎＋蛋2', '蚵仔煎1']);
+  assert.equal(await text(page, '#total'), '$245');
+  const quick = page.locator('#quick button');
+  assert.deepEqual(await quick.evaluateAll(b => b.map(x => x.textContent + x.disabled)), ['收 $100true', '收 $500false', '收 $1000false']);
+  await quick.nth(1).tap();
+  await page.waitForSelector('.ticket');
+  assert.match(await text(page, '.dialog'), /001 號[\s\S]*找零\s*\$255/);
+  await page.screenshot({ path: `${shots}/${name}-quick-receipt.png` });
+  await press(page, '作廢');
+  await press(page, '作廢這筆');
+  await page.waitForSelector('.ticket.void');
+  assert.match(await text(page, '.dialog'), /已作廢[\s\S]*001 號/);
+  await press(page, '完成');
+  assert.equal(await page.locator('.line').count(), 0);
+  await card(page, 18).tap();
+  await quick.nth(0).tap();
+  await page.waitForSelector('.ticket');
+  assert.match(await text(page, '.ticket'), /002 號/);
+  await press(page, '完成');
+  await page.locator('#history-open').tap();
+  await page.waitForSelector('.hist');
+  assert.match(await text(page, '.today'), /今日 1 筆\s*營收 \$15\s*作廢 1 筆/);
+  assert.equal(await page.locator('.hist.void .fix').count(), 0);
+  await page.screenshot({ path: `${shots}/${name}-void-history.png` });
+  const [dl] = await Promise.all([page.waitForEvent('download'), press(page, '匯出 CSV')]);
+  const csv = fs.readFileSync(await dl.path(), 'utf8');
+  const back = await page.evaluate(([t, m]) => Legacy.parseFile(t, m), [csv, JSON.parse(fs.readFileSync(path.join(root, 'menu.json')))]);
+  assert(back.find(o => o.queue === 1).voided && !back.find(o => o.queue === 2).voided, 'csv keeps void');
+  await press(page, '銷售統計');
+  await page.waitForSelector('.rows');
+  assert.match(await text(page, '.dialog'), /1 筆\s*營收 \$15[\s\S]*茶葉蛋\s*1 份/);
+  assert(!/蚵仔煎/.test(await text(page, '.dialog')));
+  await press(page, '回紀錄');
+  await page.waitForSelector('.hist.void');
+  await page.locator('.hist.void .open').tap();
+  await press(page, '恢復訂單');
+  await page.waitForSelector('text=已恢復');
+  assert.match(await text(page, '.ticket'), /取餐號[\s\S]*001 號/);
+  assert(!(await rows(page)).some(o => o.voided));
+  await ctx.close();
+});
+
+test('隔天還沒備份就在上方提醒，存備份後消失', async () => {
+  const { ctx, page } = await open(1180, 820);
+  assert(await page.locator('#backup-due').isHidden());
+  await card(page, 18).tap();
+  await page.locator('#checkout').tap();
+  await page.waitForSelector('.ticket');
+  await press(page, '完成');
+  await page.reload(); await page.waitForSelector('html[data-ready]');
+  assert(await page.locator('#backup-due').isHidden(), '今天的單不提醒');
+  await page.evaluate(() => new Promise(r => {
+    const now = Store.now;
+    Store.now = () => ({ date: '2020-01-01', time: '10:00:00' });
+    Store.create(Store.newUid(), { items: [{ id: 18, name: '茶葉蛋', egg: false, qty: 1, unit: 15 }], dining: '外帶', total: 15, cash: 15 }, () => { Store.now = now; r(); });
+  }));
+  await page.reload(); await page.waitForSelector('html[data-ready]');
+  await page.waitForSelector('#backup-due:not([hidden])');
+  await page.locator('#history-open').tap();
+  await page.waitForSelector('.backup-line.due');
+  assert.match(await text(page, '.backup-line'), /還沒存過備份檔，之後有 2 筆未備份/);
+  await press(page, '關閉');
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#backup-due').tap()]);
+  const saved = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
+  assert.equal(saved.orders.length, 2);
+  await page.waitForSelector('text=已存備份檔');
+  await page.waitForSelector('#backup-due', { state: 'hidden' });
+  await page.reload(); await page.waitForSelector('html[data-ready]');
+  await page.waitForTimeout(300);
+  assert(await page.locator('#backup-due').isHidden());
+  await ctx.close();
+});
+
 test('各尺寸版面：不溢出、按鍵至少 44、菜單與訂單可捲動、拖動不會誤點', async () => {
   for (const [w, h] of [[1366, 1024], [1180, 820], [1024, 768], [820, 1180], [768, 1024], [1024, 1366], [430, 932], [375, 667], [320, 568], [812, 375], [667, 375]]) {
     const { ctx, page } = await open(w, h);

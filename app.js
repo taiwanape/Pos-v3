@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var EGG = 10, DRAFT = 'wujie_v3_draft', PAGE = 100;
+  var EGG = 10, DRAFT = 'wujie_v3_draft', BACKUP = 'wujie_v3_backup', PAGE = 100, QUICK = [100, 500, 1000];
   var GROUPS = [['全部', null], ['煎類', [1, 2, 3, 4]], ['麵與羹', [5, 6, 20, 21, 9, 10, 11, 12, 13, 19]], ['湯品', [14, 15, 16]], ['小吃', [7, 8, 17, 18]]];
   var SOURCE = { v1: '原版', v2: 'HTML 第二版', godot: 'Godot 版', v3: '新版' };
   var pad = window.Legacy.pad, Store = window.Store, Voice = window.Voice, Legacy = window.Legacy;
@@ -58,6 +58,12 @@
       add(text, name, count, el('span', 'card-price', '$' + item.price));
       add(card, img, text);
       var cell = add(el('div', 'cell'), card);
+      if (item.canAddEgg) {
+        var egg = btn('', 'card-egg', function () { addItem(item.id, true); });
+        egg.setAttribute('data-id', item.id);
+        egg.setAttribute('aria-label', item.name + '加蛋');
+        add(cell, add(egg, el('b', '', '＋蛋'), el('small', '', '$' + (item.price + EGG))));
+      }
       add(list, cell);
       cards[item.id] = { cell: cell, card: card, count: count };
     });
@@ -79,13 +85,14 @@
     }(n));
   }
 
-  function addItem(id) {
+  function addItem(id, egg) {
     Voice.play(id);
-    var item = byId[id];
+    var item = byId[id], unit = item.price + (egg ? EGG : 0);
+    egg = !!egg;
     for (var i = 0; i < cart.length; i++) {
-      if (cart[i].id === id && !cart[i].egg && cart[i].unit === item.price) { cart[i].qty++; select(i); return; }
+      if (cart[i].id === id && cart[i].egg === egg && cart[i].unit === unit) { cart[i].qty++; select(i); return; }
     }
-    cart.push({ id: id, name: item.name, egg: false, qty: 1, unit: item.price });
+    cart.push({ id: id, name: item.name, egg: egg, qty: 1, unit: unit });
     select(cart.length - 1);
   }
   function select(i) { selected = i; render(); reveal(); }
@@ -166,6 +173,8 @@
       add(c, document.createTextNode('收現 $' + cash), el('br'), document.createTextNode(diff >= 0 ? '找零 $' + diff : '尚差 $' + -diff));
     }
     $('checkout').disabled = !cart.length || saving;
+    var q = $('quick').children;
+    for (i = 0; i < q.length; i++) q[i].disabled = !cart.length || saving || QUICK[i] < sum;
     $('checkout').textContent = editing ? '儲存修改' : '結帳';
     saveDraft();
   }
@@ -261,6 +270,13 @@
     if (editing) Store.update(editing.uid, body, done); else Store.create(pendingUid, body, done);
   }
 
+  // 收整張鈔票直接結帳，少開一次現金視窗
+  function quickPay(n) {
+    if (!cart.length || saving || n < total()) return;
+    cash = String(n);
+    checkout();
+  }
+
   function itemRows(order) {
     var rows = el('div', 'rows');
     order.items.forEach(function (it) {
@@ -269,18 +285,31 @@
     return rows;
   }
   function receipt(order, title, fromHistory) {
-    var d = dialog(title);
-    add(d.body, add(el('div', 'ticket'), document.createTextNode('取餐號'), el('b', '', pad(order.queue) + ' 號'), document.createTextNode(order.dining)),
-      el('p', 'note small', order.date + ' ' + order.time + (order.edited ? '　修改於 ' + order.edited : '') + (order.source !== 'v3' ? '　來自' + (SOURCE[order.source] || order.source) : '')), itemRows(order));
+    var d = dialog(title), off = !!order.voided;
+    add(d.body, add(el('div', 'ticket' + (off ? ' void' : '')), document.createTextNode(off ? '已作廢' : '取餐號'), el('b', '', pad(order.queue) + ' 號'), document.createTextNode(order.dining)),
+      el('p', 'note small', order.date + ' ' + order.time + (order.edited ? '　修改於 ' + order.edited : '') + (off ? '　作廢於 ' + order.voided : '') + (order.source !== 'v3' ? '　來自' + (SOURCE[order.source] || order.source) : '')), itemRows(order));
     var money = el('div', 'money');
     [['合計', order.total], ['收現', order.cash], [order.change < 0 ? '尚差' : '找零', Math.abs(order.change)]].forEach(function (m, i) {
       add(money, add(el('div', i === 2 ? 'change' : ''), document.createTextNode(m[0]), el('b', '', '$' + m[1])));
     });
     add(d.foot, money);
-    var row = el('div', 'row');
+    var tools = el('div', 'row'), row = el('div', 'row');
+    if (off) add(tools, btn('恢復訂單', '', function () { setVoid(order, false, fromHistory); }));
+    else add(tools, btn('修改訂單', '', function () { requestEdit(order); }), btn('作廢', 'danger', function () { setVoid(order, true, fromHistory); }), btn('列印收據', '', function () { print(order); }));
     if (fromHistory) add(row, btn('回紀錄', '', function () { history(); }));
-    add(row, btn('修改訂單', '', function () { requestEdit(order); }), btn('列印收據', '', function () { print(order); }), btn('完成', 'primary', close));
-    add(d.foot, row);
+    add(row, btn('完成', 'primary', close));
+    add(d.foot, tools, row);
+  }
+  function setVoid(order, on, fromHistory) {
+    function go() {
+      Store.setVoid(order.uid, on, function (err, fresh) {
+        if (err || !fresh) { notice('沒有儲存', '請重新整理頁面後再試。'); return; }
+        if (on && editing && editing.uid === fresh.uid) reset();
+        receipt(fresh, on ? '已作廢' : '已恢復', fromHistory);
+      });
+    }
+    if (on) confirm('作廢 ' + pad(order.queue) + ' 號？', '這筆不再算進營收與銷售統計，取餐號也不會再給別人。之後可以在購買紀錄裡恢復。', '作廢這筆', go);
+    else go();
   }
   function print(order) {
     var p = $('print');
@@ -293,11 +322,16 @@
 
   /* ---------- 購買紀錄 ---------- */
   var view = { date: '', search: '', limit: PAGE };
-  function sumOf(list) { var t = 0; list.forEach(function (o) { t += o.total; }); return t; }
+  function live(list) { return list.filter(function (o) { return !o.voided; }); }
+  function sumOf(list) { var t = 0; live(list).forEach(function (o) { t += o.total; }); return t; }
+  function dayLine(list) {
+    var n = live(list).length, off = list.length - n;
+    return n + ' 筆　營收 $' + sumOf(list) + (off ? '　作廢 ' + off + ' 筆' : '');
+  }
   function history(fresh) {
     var today = Store.now().date;
     if (fresh) view = { date: today, search: '', limit: PAGE };
-    var d = dialog('購買紀錄', true), top = el('div', 'today', '讀取中…'), tools = el('div', 'row'), list = el('div');
+    var d = dialog('購買紀錄', true), top = el('div', 'today', '讀取中…'), safe = el('div', 'backup-line'), tools = el('div', 'row'), list = el('div');
     var pick = el('select'), find = el('input');
     pick.setAttribute('aria-label', '日期');
     find.type = 'tel';
@@ -306,7 +340,9 @@
     find.value = view.search;
     add(tools, pick, find);
     d.head.parentNode.insertBefore(top, d.body);
+    d.head.parentNode.insertBefore(safe, d.body);
     d.head.parentNode.insertBefore(tools, d.body);
+    backupLine(safe);
     add(d.body, list);
     var orders = [];
     function draw() {
@@ -314,10 +350,11 @@
       var key = view.search.replace(/\D/g, ''), hits = orders.filter(function (o) { return !key || o.queue === +key; });
       if (!hits.length) add(list, el('div', 'empty', key ? '這個日期沒有 ' + pad(key) + ' 號。' : '沒有購買紀錄。'));
       hits.slice(0, view.limit).forEach(function (o) {
-        var row = el('div', 'hist'), open = btn('', 'open', function () { receipt(o, '訂單明細', true); });
-        add(open, el('b', '', pad(o.queue) + ' 號'), document.createTextNode(o.dining), el('em', '', '$' + o.total),
+        var row = el('div', 'hist' + (o.voided ? ' void' : '')), open = btn('', 'open', function () { receipt(o, '訂單明細', true); });
+        add(open, el('b', '', pad(o.queue) + ' 號'), document.createTextNode(o.voided ? '已作廢' : o.dining), el('em', '', '$' + o.total),
           el('small', '', (view.date ? '' : o.date + ' ') + o.time + '　' + o.items.map(function (it) { return label(it) + '×' + it.qty; }).join('、')));
-        add(list, add(row, open, btn('修改', 'fix', function () { requestEdit(o); })));
+        add(list, add(row, open));
+        if (!o.voided) add(row, btn('修改', 'fix', function () { requestEdit(o); }));
       });
       if (hits.length > view.limit) add(list, btn('顯示更多', '', function () { view.limit += PAGE; draw(); }));
     }
@@ -330,7 +367,7 @@
     }
     pick.addEventListener('change', function () { view.date = pick.value; view.limit = PAGE; load(); });
     find.addEventListener('input', function () { view.search = find.value; draw(); });
-    Store.list(today, function (err, out) { if (!err) top.textContent = '今日 ' + out.length + ' 筆　營收 $' + sumOf(out); });
+    Store.list(today, function (err, out) { if (!err) top.textContent = '今日 ' + dayLine(out); });
     Store.dates(function (err, dates) {
       dates = dates || [];
       if (dates.indexOf(today) < 0) dates.unshift(today);
@@ -352,8 +389,8 @@
     Store.list(day, function (err, list) {
       if (err) { notice('讀取失敗', '請重新整理頁面。'); return; }
       var d = dialog('銷售統計'), count = {}, eggs = 0;
-      list.forEach(function (o) { o.items.forEach(function (it) { count[it.name] = (count[it.name] || 0) + it.qty; if (it.egg) eggs += it.qty; }); });
-      add(d.body, el('div', 'today', (day || '全部日期') + '　' + list.length + ' 筆　營收 $' + sumOf(list)));
+      live(list).forEach(function (o) { o.items.forEach(function (it) { count[it.name] = (count[it.name] || 0) + it.qty; if (it.egg) eggs += it.qty; }); });
+      add(d.body, el('div', 'today', (day || '全部日期') + '　' + dayLine(list)));
       var rows = el('div', 'rows');
       Object.keys(count).sort(function (a, b) { return count[b] - count[a]; }).forEach(function (n) { add(rows, add(el('div'), el('span', '', n), el('span', '', count[n] + ' 份'))); });
       if (eggs) add(rows, add(el('div'), el('span', '', '加蛋'), el('span', '', eggs + ' 份')));
@@ -366,6 +403,7 @@
     // 以資料庫目前內容為準
     Store.get(order.uid, function (err, fresh) {
       if (err || !fresh) { notice('讀取失敗', '找不到這筆訂單，請重新整理頁面。'); return; }
+      if (fresh.voided) { notice('已作廢', pad(fresh.queue) + ' 號已作廢。要修改請先在明細裡按「恢復訂單」。'); return; }
       if (cart.length || editing) confirm('載入 ' + pad(fresh.queue) + ' 號？', '目前還沒結帳的明細會被取代。', '載入這筆', function () { edit(fresh); });
       else { close(); edit(fresh); }
     });
@@ -413,17 +451,37 @@
       reader.readAsText(file.files[0]);
     });
     add(d.body, file);
-    add(d.foot, add(el('div', 'row'), btn('回紀錄', '', function () { history(); }), btn('存備份檔', '', function () {
-      Store.list('', function (err, list) {
-        if (err || !list.length) { notice('沒有備份', err ? '讀不到紀錄，請重新整理頁面。' : '目前沒有購買紀錄。'); return; }
-        download('五結點餐備份-' + Store.now().date + '.json', JSON.stringify({ app: 'wujie-pos-v3', version: 1, orders: list }), 'application/json');
-      });
-    })));
+    add(d.foot, add(el('div', 'row'), btn('回紀錄', '', function () { history(); }), btn('存備份檔', '', saveBackup)));
+  }
+
+  /* ---------- 備份提醒：紀錄只在這台裝置，隔天還沒備份就在上方提醒 ---------- */
+  function lastBackup() { try { return localStorage.getItem(BACKUP) || ''; } catch (e) { return ''; } }
+  function saveBackup() {
+    Store.list('', function (err, list) {
+      if (err || !list.length) { notice('沒有備份', err ? '讀不到紀錄，請重新整理頁面。' : '目前沒有購買紀錄。'); return; }
+      var now = Store.now();
+      download('五結點餐備份-' + now.date + '.json', JSON.stringify({ app: 'wujie-pos-v3', version: 1, orders: list }), 'application/json');
+      try { localStorage.setItem(BACKUP, now.date + ' ' + now.time); } catch (e) {}
+      checkBackup();
+      notice('已存備份檔', '共 ' + list.length + ' 筆。iPad 會存到「檔案」App 的「下載項目」，建議放在 iCloud 雲碟；換裝置或資料不見時，在「備份／舊紀錄」選這個檔案匯入。');
+    });
+  }
+  function backupLine(box) {
+    var last = lastBackup();
+    Store.since(last, function (err, r) {
+      if (err) return;
+      box.textContent = (last ? '上次備份 ' + last.slice(0, 16) : '還沒存過備份檔') + (r.count ? '，之後有 ' + r.count + ' 筆未備份' : '，紀錄都已備份');
+      box.className = 'backup-line' + (r.old ? ' due' : '');
+    });
+  }
+  function checkBackup() {
+    Store.since(lastBackup(), function (err, r) { $('backup-due').hidden = !!err || !r.old; });
   }
   function runImport(list) {
     Store.importAll(list, function (err, r) {
       if (err) { notice('匯入失敗', '紀錄沒有寫入，請確認儲存空間後再試。'); return; }
       view = { date: '', search: '', limit: PAGE };
+      checkBackup();
       notice('匯入完成', '新增 ' + r.added + ' 筆，略過已有的 ' + r.skipped + ' 筆。');
     });
   }
@@ -449,8 +507,14 @@
     window.addEventListener('resize', fit);
     window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
     $('history-open').addEventListener('click', function () { history(true); });
+    $('backup-due').addEventListener('click', saveBackup);
+    checkBackup();
+    // 平板可能整晚開著，回到前景與每半小時再查一次
+    setInterval(checkBackup, 30 * 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) checkBackup(); });
     $('cash').addEventListener('click', cashDialog);
     $('checkout').addEventListener('click', checkout);
+    QUICK.forEach(function (n) { add($('quick'), btn('收 $' + n, '', function () { quickPay(n); })); });
     $('clear').addEventListener('click', function () {
       if (editing) confirm('取消修改？', '原訂單會維持不變。', '取消修改', reset);
       else confirm('清空目前明細？', '', '清空', reset);

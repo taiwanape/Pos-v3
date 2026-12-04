@@ -26,7 +26,7 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 #top h1 { -webkit-flex: 1; flex: 1; margin: 0; font-size: 24px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top-btn { margin-left: 8px; white-space: nowrap; font-weight: 700; }
 #voice-toggle[aria-pressed="false"] { color: #6b7069; }
-#voice-toggle.warn { background: #f6c945; border-color: #f6c945; }
+#voice-toggle.warn, .top-btn.warn { background: #f6c945; border-color: #f6c945; }
 
 #main { -webkit-flex: 1; flex: 1; min-height: 0; display: -webkit-flex; display: flex;
   padding: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); padding-left: calc(8px + env(safe-area-inset-left)); padding-right: calc(8px + env(safe-area-inset-right)); }
@@ -38,14 +38,18 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 #filters button { -webkit-flex: 1 1 auto; flex: 1 1 auto; margin: 0 2px; padding: 0 4px; white-space: nowrap; }
 #menu { -webkit-flex: 1 1 0%; flex: 1 1 0%; min-height: 0; margin: 0 -2px; }
 #menu-list { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
-.cell { width: 33.333%; padding: 2px; }
-.card { width: 100%; height: 100%; min-height: 72px; padding: 4px 8px 4px 5px; text-align: left; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; touch-action: manipulation; }
+.cell { width: 33.333%; padding: 2px; display: -webkit-flex; display: flex; }
+.card { -webkit-flex: 1 1 0%; flex: 1 1 0%; min-width: 0; min-height: 72px; padding: 4px 8px 4px 5px; text-align: left; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; touch-action: manipulation; }
 .card img { -webkit-flex: none; flex: none; width: 78px; height: 52px; border-radius: 7px; margin-right: 8px; pointer-events: none; background: #e9e3d3; }
 .card-text { -webkit-flex: 1; flex: 1; min-width: 0; }
 .card-name { display: block; font-size: 18px; font-weight: 700; line-height: 1.15; }
 .card-name span { white-space: nowrap; }
 .card-price { font-size: 18px; font-weight: 700; color: #a23a29; }
 .card-count { float: right; margin-top: 4px; min-width: 30px; text-align: center; padding: 1px 7px; border-radius: 12px; background: #214b3b; color: #fff; font-weight: 700; font-size: 15px; line-height: 22px; }
+.card-egg { -webkit-flex: none; flex: none; width: 50px; min-width: 0; margin-left: 3px; padding: 0; line-height: 1.15; background: #fff3c4; border-color: #e3c25a; color: #3d2f00; }
+.card-egg b { display: block; font-size: 16px; }
+.card-egg small { font-size: 13px; font-weight: 700; }
+.card-egg:active { background: #f6c945; }
 .card.has { background: #e2ecdd; border-color: #214b3b; }
 .card.sel { box-shadow: inset 0 0 0 2px #214b3b; }
 
@@ -76,6 +80,8 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 .line .step { padding: 0; width: 44px; font-size: 24px; line-height: 1; -webkit-flex: none; flex: none; }
 .line .num { -webkit-flex: none; flex: none; width: 34px; text-align: center; font-size: 19px; font-weight: 700; }
 
+#quick { padding-top: 6px; }
+#quick button { min-height: 46px; font-size: 18px; font-weight: 700; white-space: nowrap; padding: 0 2px; }
 #pay { -webkit-flex: none; flex: none; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: center; align-items: center; padding-top: 6px; }
 #sum { -webkit-flex: 1; flex: 1; white-space: nowrap; font-size: 18px; }
 #total { font-size: 32px; color: #214b3b; }
@@ -97,6 +103,11 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 .small { font-size: 15px; color: #59615a; }
 
 .ticket { background: #214b3b; color: #fff; border-radius: 12px; text-align: center; padding: 8px; }
+.ticket.void { background: #7b2e22; }
+.ticket.void b { text-decoration: line-through; }
+button.danger { color: #a23a29; border-color: #d8a79d; font-weight: 700; }
+.backup-line { -webkit-flex: none; flex: none; font-size: 15px; color: #59615a; padding-bottom: 4px; }
+.backup-line.due { color: #8a5a00; font-weight: 700; }
 .ticket b { display: block; font-size: 58px; line-height: 1.1; letter-spacing: 2px; }
 .rows { margin: 8px 0; }
 .rows div { display: -webkit-flex; display: flex; padding: 5px 2px; border-bottom: 1px solid #eeeadd; font-size: 18px; }
@@ -117,6 +128,8 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 .hist .open b { font-size: 20px; margin-right: 10px; }
 .hist .open em { font-style: normal; font-weight: 700; color: #a23a29; margin-left: 10px; }
 .hist .open small { display: block; font-size: 15px; color: #59615a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hist.void .open { color: #7b817a; }
+.hist.void .open b, .hist.void .open em { text-decoration: line-through; color: #7b817a; }
 .hist .fix { margin: 4px 2px 4px 6px; }
 
 @media (orientation: landscape) and (min-height: 800px) { .card { min-height: 84px; } .card img { width: 84px; height: 56px; } .card-name, .card-price { font-size: 19px; } }
@@ -133,7 +146,7 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 }
 @media (max-width: 700px) {
   #top { min-height: 50px; background-image: none; } #top h1 { font-size: 18px; } .top-btn { padding: 0 9px; margin-left: 6px; font-size: 15px; }
-  .cell { width: 50%; } .card { min-height: 58px; } .card img { width: 57px; height: 38px; margin-right: 6px; } .card-name, .card-price { font-size: 16px; }
+  .cell { width: 50%; } .card { min-height: 58px; } .card-egg { width: 44px; } .card-egg b { font-size: 14px; } .card-egg small { font-size: 12px; } .card img { width: 57px; height: 38px; margin-right: 6px; } .card-name, .card-price { font-size: 16px; }
   #main { padding: 5px; padding-bottom: calc(5px + env(safe-area-inset-bottom)); } #order-side { padding: 5px; }
   #qty-keys button { min-height: 44px; font-size: 18px; }
   #filters button { font-size: 15px; }
@@ -149,6 +162,7 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
   #qty-caption { display: none; } #qty-keys div { width: 20%; } #qty-keys button { min-height: 44px; }
   #pay { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; padding-top: 3px; } #sum { -webkit-flex: none; flex: none; padding-right: 6px; } #sum > span { display: none; } #total { font-size: 22px; }
   #cash { min-height: 48px; font-size: 15px; padding: 0 8px; }
+  #quick { padding-top: 2px; } #quick button { min-height: 44px; font-size: 16px; }
   #checkout { width: auto; -webkit-flex: 1; flex: 1; margin: 0 0 0 6px; min-height: 48px; padding: 0 4px; font-size: 18px; }
   .ticket b { font-size: 34px; display: inline; padding: 0 12px; } .pad div { width: 16.666%; } .pad button { min-height: 44px; }
   .dialog { max-width: 620px; padding: 8px; } .dialog-head, .dialog-foot { padding-top: 0; padding-bottom: 2px; } .row > button { min-height: 44px; } #layer { padding: 4px; }
@@ -167,3 +181,5 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
   #print div span:first-child { -webkit-flex: 1; flex: 1; }
   #print div span:last-child { margin-left: 8px; }
 }
+/* 很矮的直向小手機放不下快速收現列，改用「輸入現金」 */
+@media (orientation: portrait) and (max-height: 600px) { #quick { display: none; } }

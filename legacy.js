@@ -58,6 +58,7 @@
       total: total, cash: cash, change: cash - total
     };
     if (o.edited) out.edited = String(o.edited);
+    if (o.voided) out.voided = String(o.voided);
     return out;
   };
 
@@ -150,7 +151,7 @@
       var o = api.order({
         uid: pick(r, ['識別碼']), id: pick(r, ['系統單號']), queue: pick(r, ['每日單號', '取餐號']),
         date: pick(r, ['日期']), time: pick(r, ['時間']), dining: pick(r, ['內用/外帶', '內用外帶']),
-        total: pick(r, ['總金額', '總計']), cash: pick(r, ['收現']), items: items
+        total: pick(r, ['總金額', '總計']), cash: pick(r, ['收現']), voided: pick(r, ['作廢']), items: items
       }, pick(r, ['來源']) || (godot ? 'godot' : 'v2'), menu);
       if (o) out.push(o);
     }
@@ -169,14 +170,14 @@
 
   api.csv = function (orders) {
     function cell(v) { v = String(v); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
-    var out = '﻿每日單號,系統單號,日期,時間,內用/外帶,總金額,收現,找零,餐點明細,來源,識別碼\r\n';
+    var out = '﻿每日單號,系統單號,日期,時間,內用/外帶,總金額,收現,找零,作廢,餐點明細,來源,識別碼\r\n';
     for (var i = 0; i < orders.length; i++) {
       var o = orders[i], items = [];
       for (var k = 0; k < o.items.length; k++) {
         var it = o.items[k];
         items.push(it.name + (it.egg ? ' (+蛋)' : '') + ' x' + it.qty + ' @' + it.unit);
       }
-      var row = ['#' + api.pad(o.queue), '#' + o.seq, o.date, o.time, o.dining, o.total, o.cash, o.change, items.join(' ; '), o.source, o.uid];
+      var row = ['#' + api.pad(o.queue), '#' + o.seq, o.date, o.time, o.dining, o.total, o.cash, o.change, o.voided || '', items.join(' ; '), o.source, o.uid];
       for (k = 0; k < row.length; k++) row[k] = cell(row[k]);
       out += row.join(',') + '\r\n';
     }

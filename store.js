@@ -105,6 +105,34 @@
     }, cb);
   };
 
+  // 作廢只做標記：取餐號不重用，可以恢復。
+  api.setVoid = function (uid, on, cb) {
+    var now = api.now();
+    run('readwrite', function (orders, meta, box, tx) {
+      orders.get(uid).onsuccess = function (e) {
+        if (!e.target.result) { tx.abort(); return; }
+        box.value = e.target.result;
+        if (on) box.value.voided = now.date + ' ' + now.time; else delete box.value.voided;
+        orders.put(box.value);
+      };
+    }, cb);
+  };
+
+  // 上次備份之後的訂單數；old＝其中今天以前的筆數
+  api.since = function (stamp, cb) {
+    var today = api.now().date;
+    run('readonly', function (orders, meta, box) {
+      var out = box.value = { count: 0, old: 0 };
+      var req = orders.index('date').openCursor(stamp ? IDBKeyRange.lowerBound(stamp.slice(0, 10)) : null);
+      req.onsuccess = function () {
+        var c = req.result;
+        if (!c) return;
+        if (!stamp || c.value.date + ' ' + c.value.time > stamp) { out.count++; if (c.value.date < today) out.old++; }
+        c['continue']();
+      };
+    }, cb);
+  };
+
   api.get = function (uid, cb) {
     run('readonly', function (orders, meta, box) {
       orders.get(uid).onsuccess = function (e) { box.value = e.target.result || null; };
