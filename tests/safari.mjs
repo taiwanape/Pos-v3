@@ -68,21 +68,16 @@ try {
   const gate = await call('POST', S + '/execute/async', { script: 'var d=arguments[0],a=new Audio("assets/voice/05.mp3");a.play().then(function(){a.pause();d("allowed")},function(e){d(e.name)});setTimeout(function(){d("timeout")},5000)', args: [] });
   console.log('AUTOPLAY without tap:', gate);
   if (kind === 'ipad') {
-    // 對照組：無樣式的純按鈕，判斷點擊沒送達是工具還是頁面問題
-    const probe = async label => {
-      const b = await find('css selector', '#probe');
-      await call('POST', `${S}/element/${b}/click`, {});
-      await wait(1500);
-      console.log('CONTROL', label, JSON.stringify(await js('return window.__p')));
-    };
-    await js('window.__p=[];var b=document.createElement("button");b.id="probe";b.textContent="probe";b.style.cssText="position:fixed;left:300px;top:300px;z-index:99;width:120px;height:60px";["touchstart","touchend","click"].forEach(function(t){b.addEventListener(t,function(e){window.__p.push(t)})});document.body.appendChild(b)');
-    await probe('on POS page');
-    await call('POST', S + '/url', { url: 'data:text/html,<meta name=viewport content="width=device-width"><button id=probe style="width:120px;height:60px">probe</button><script>window.__p=[];["touchstart","touchend","click"].forEach(function(t){probe.addEventListener(t,function(){__p.push(t)})})</script>' });
-    await wait(2000);
-    await probe('on blank page');
-    await call('POST', S + '/url', { url });
-    await until('return document.documentElement.hasAttribute("data-ready")', 60000);
-    await wait(2000);
+    // safaridriver 在 iPad 模擬器只送出 touchstart、不產生 click（空白頁的純按鈕也一樣），
+    // 無法代替手指點擊。這裡只查版面與自動播放限制；點餐流程與首次出聲由 macOS Safari 驗證。
+    for (const o of ['PORTRAIT', 'LANDSCAPE']) {
+      try { await call('POST', S + '/orientation', { orientation: o }); } catch (e) { console.log('orientation unsupported', String(e).slice(0, 120)); }
+      await wait(2500);
+      const m = await js('var r=document.getElementById("checkout").getBoundingClientRect(),k=document.getElementById("qty-keys").getBoundingClientRect();return {w:innerWidth,h:innerHeight,bottom:r.bottom,right:Math.max(r.right,k.right),sw:document.documentElement.scrollWidth,cards:document.querySelectorAll(".card").length}');
+      check(m.bottom <= m.h && m.right <= m.w && m.sw <= m.w && m.cards === 21, 'layout ' + o, JSON.stringify(m));
+      await shot(o);
+    }
+    throw 'done';
   }
   await js('window.__t=0;Voice.media.addEventListener("timeupdate",function(){window.__t=Math.max(window.__t,Voice.media.currentTime)})');
   await tap('.card[data-id="5"]');
@@ -130,9 +125,11 @@ try {
     }
   }
 } catch (e) {
-  failed++;
-  console.log('ERROR', e.stack);
+  if (e === 'done') e = null; else failed++;
+  if (e) {
+    console.log('ERROR', e.stack);
   if (kind === 'ipad') try { execSync(`xcrun simctl io booted screenshot ${shots}/ipad-error.png`); } catch (x) {}
+  }
 }
 try { if (sid) await call('DELETE', '/session/' + sid); } catch (e) {}
 drv.kill();

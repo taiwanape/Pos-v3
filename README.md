@@ -36,4 +36,4 @@
 
 ## 測試
 
-`node tests/e2e.mjs chrome`（需要 Playwright）。GitHub Actions 另在 macOS 執行 WebKit、Safari 與 iPad 模擬器 Safari。
+`node tests/e2e.mjs chrome`（需要 Playwright）。GitHub Actions 另在 macOS 上用 Playwright WebKit 跑同一套測試，並用真正的 Safari 操作線上版：點餐、首次出聲、結帳、重整後查回、修改。iPad 模擬器只檢查版面與自動播放限制，因為 safaridriver 無法在模擬器產生點擊（空白頁對照組也一樣）。
