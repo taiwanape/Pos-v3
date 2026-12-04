@@ -48,8 +48,15 @@ const rows = p => p.evaluate(() => new Promise(r => Store.list('', (e, l) => r(l
 test('菜單 21 項、價格與順序和 menu.json 相同', async () => {
   const { ctx, page } = await open(1180, 820);
   const menu = JSON.parse(fs.readFileSync(path.join(root, 'menu.json')));
-  const seen = await page.$$eval('.card', l => l.map(c => [+c.dataset.id, c.querySelector('.card-name').textContent, c.querySelector('.card-price').textContent]));
-  assert.deepEqual(seen, menu.map(m => [m.id, m.name, '$' + m.price]));
+  const seen = await page.$$eval('.card', l => l.map(c => [+c.dataset.id, c.getAttribute('aria-label') || c.querySelector('.card-name').textContent, c.querySelector('.card-price').textContent]));
+  const byId = (a, b) => a[0] - b[0];
+  assert.deepEqual(seen.slice().sort(byId), menu.map(m => [m.id, m.name, '$' + m.price]).sort(byId));
+  // 分區順序，大小份合成一張
+  assert.deepEqual(await page.$$eval('.sec-head', h => h.map(x => x.textContent)), ['煎類', '麵線・羹', '麵', '湯', '小吃']);
+  assert.deepEqual(await page.$$eval('.pair', p => p.map(x => x.querySelector('.pair-name').textContent + [...x.querySelectorAll('.card')].map(c => c.textContent.replace(/×\d+/, '')).join('/'))),
+    ['大腸麵線大$60/小$50', '清麵線大$55/小$45', '米粉羹大$40/小$35', '乾麵大$55/小$45']);
+  await page.locator('#filters button', { hasText: '小吃' }).tap();
+  await page.waitForFunction(() => document.querySelector('#filters .on').textContent === '小吃');
   assert.equal(seen.length, 21);
   await page.waitForFunction(() => [...document.images].every(i => i.complete && i.naturalWidth));
   await ctx.close();

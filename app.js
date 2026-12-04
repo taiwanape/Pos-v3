@@ -2,7 +2,8 @@
   'use strict';
   var EGG = 10, DRAFT = 'wujie_v3_draft', BACKUP = 'wujie_v3_backup', SETTINGS = 'wujie_v3_menu', PAGE = 100, QUICK = [100, 500, 1000];
   var PHONE = '03-9505237', PAYS = ['LINE Pay', '街口支付', '台灣Pay', '轉帳'];
-  var GROUPS = [['全部', null], ['煎類', [1, 2, 3, 4]], ['麵與羹', [5, 6, 20, 21, 9, 10, 11, 12, 13, 19]], ['湯品', [14, 15, 16]], ['小吃', [7, 8, 17, 18]]];
+  // 分區與順序；[大, 小] 兩個編號合成一張卡
+  var SECTIONS = [['煎類', [1, 2, 3, 4], 'two'], ['麵線・羹', [[5, 6], [20, 21], [9, 10]]], ['麵', [[19, 13], 11, 12]], ['湯', [14, 15, 16]], ['小吃', [7, 8, 17, 18]]];
   var SOURCE = { v1: '原版', v2: 'HTML 第二版', godot: 'Godot 版', v3: '新版' };
   var pad = window.Legacy.pad, Store = window.Store, Voice = window.Voice, Legacy = window.Legacy;
   var menu = [], byId = {}, cards = {}, qtyKeys = [];
@@ -72,51 +73,90 @@
       var c = cards[m.id], out = soldOut(m.id);
       c.price.textContent = out ? '售完' : '$' + m.price;
       c.card.disabled = out;
-      c.cell.className = 'cell' + (out ? ' out' : '');
+      c.card.className = c.card.className.replace(/ out/g, '') + (out ? ' out' : '');
       if (c.egg) { c.egg.disabled = out; c.eggPrice.textContent = '$' + (m.price + EGG); }
     });
   }
 
-  /* ---------- 菜單 ---------- */
-  function buildMenu() {
-    var list = el('div');
-    list.id = 'menu-list';
-    menu.forEach(function (item) {
-      var card = btn('', 'card', function () { addItem(item.id); });
+  /* ---------- 菜單：分區上色；大小份合成一張，名字只看一次 ---------- */
+  function img(id) {
+    var i = el('img');
+    i.src = 'assets/menu/' + (id < 10 ? '0' : '') + id + '.jpg';
+    i.alt = '';
+    i.width = 78; i.height = 52;
+    return i;
+  }
+  function eggButton(item, cell) {
+    var egg = btn('', 'card-egg', function () { addItem(item.id, true); }), eggPrice = el('small', '', '$' + (item.price + EGG));
+    egg.setAttribute('data-id', item.id);
+    egg.setAttribute('aria-label', item.name + '加蛋');
+    add(cell, add(egg, el('b', '', '＋蛋'), eggPrice));
+    cards[item.id].egg = egg;
+    cards[item.id].eggPrice = eggPrice;
+  }
+  function single(item, sec) {
+    var card = btn('', 'card', function () { addItem(item.id); });
+    card.setAttribute('data-id', item.id);
+    var text = el('span', 'card-text'), count = el('span', 'card-count'), price = el('span', 'card-price', '$' + item.price);
+    add(text, el('span', 'card-name', item.name), count, price);
+    add(card, img(item.id), text);
+    var cell = add(el('div', 'cell ' + sec), card);
+    cards[item.id] = { card: card, base: 'card', count: count, price: price };
+    if (item.canAddEgg) eggButton(item, cell);
+    return cell;
+  }
+  // 大、小兩份：一張圖一個名字，下面兩顆大按鈕
+  function pair(big, small, sec) {
+    var name = big.name.replace(/\(.*\)$/, ''), box = el('div', 'pair-box'), btns = el('div', 'pair-btns'), side = el('div', 'pair-side');
+    [[big, '大'], [small, '小']].forEach(function (p) {
+      var item = p[0], card = btn('', 'card half ' + (p[1] === '大' ? 'big' : 'small'), function () { addItem(item.id); });
       card.setAttribute('data-id', item.id);
-      var img = el('img');
-      img.src = 'assets/menu/' + (item.id < 10 ? '0' : '') + item.id + '.jpg';
-      img.alt = '';
-      img.width = 78; img.height = 52;
-      var text = el('span', 'card-text'), name = el('span', 'card-name'), parts = item.name.match(/^(.*?)(\(.*\))?$/);
-      add(name, document.createTextNode(parts[1]));
-      if (parts[2]) add(name, el('span', '', parts[2]));
-      var count = el('span', 'card-count'), price = el('span', 'card-price', '$' + item.price), eggPrice = null, egg = null;
-      add(text, name, count, price);
-      add(card, img, text);
-      // 大小份用同一張圖，在圖上標出來免得按錯
-      var size = /\((大|小)\)/.exec(item.name);
-      if (size) add(card, el('span', 'size-tag ' + (size[1] === '大' ? 'size-l' : 'size-s'), size[1]));
-      var cell = add(el('div', 'cell'), card);
-      if (item.canAddEgg) {
-        egg = btn('', 'card-egg', function () { addItem(item.id, true); });
-        egg.setAttribute('data-id', item.id);
-        egg.setAttribute('aria-label', item.name + '加蛋');
-        eggPrice = el('small', '', '$' + (item.price + EGG));
-        add(cell, add(egg, el('b', '', '＋蛋'), eggPrice));
-      }
-      add(list, cell);
-      cards[item.id] = { cell: cell, card: card, count: count, price: price, egg: egg, eggPrice: eggPrice };
+      card.setAttribute('aria-label', item.name);
+      var count = el('span', 'card-count'), price = el('span', 'card-price', '$' + item.price);
+      add(card, el('span', 'card-name', p[1]), price, count);
+      add(btns, card);
+      cards[item.id] = { card: card, base: 'card half ' + (p[1] === '大' ? 'big' : 'small'), count: count, price: price };
     });
-    add($('menu'), list);
-    GROUPS.forEach(function (g, index) {
-      var b = btn(g[0], index === 0 ? 'on' : '', function () {
-        var all = $('filters').children;
-        for (var i = 0; i < all.length; i++) all[i].className = i === index ? 'on' : '';
-        menu.forEach(function (m) { cards[m.id].cell.hidden = !!g[1] && g[1].indexOf(m.id) < 0; });
-        $('menu').scrollTop = 0;
+    add(box, img(big.id), add(side, el('span', 'pair-name', name), btns));
+    return add(el('div', 'cell pair ' + sec), box);
+  }
+  function buildMenu() {
+    var list = el('div'), used = {}, heads = [], jumping = 0;
+    list.id = 'menu-list';
+    var secs = SECTIONS.map(function (s) { return [s[0], s[1].slice(), s[2] || '']; }), rest = [];
+    secs.forEach(function (s) { s[1].forEach(function (x) { (x.length ? x : [x]).forEach(function (id) { used[id] = 1; }); }); });
+    menu.forEach(function (m) { if (!used[m.id]) rest.push(m.id); });
+    if (rest.length) secs.push(['其他', rest]);
+    secs.forEach(function (s, index) {
+      var sec = 'sec-' + (index % 6), head = el('div', 'sec ' + sec + (s[2] ? ' ' + s[2] : '')), box = el('div', 'sec-cells'), n = 0;
+      add(list, add(head, el('div', 'sec-head', s[0]), box));
+      s[1].forEach(function (x) {
+        if (x.length) {
+          if (byId[x[0]] && byId[x[1]]) { add(box, pair(byId[x[0]], byId[x[1]], sec)); n++; }
+          else x.forEach(function (id) { if (byId[id]) { add(box, single(byId[id], sec)); n++; } });
+        } else if (byId[x]) { add(box, single(byId[x], sec)); n++; }
+      });
+      if (!n) { list.removeChild(head); return; }
+      heads.push(head);
+      var b = btn(s[0], sec, function () {
+        mark(heads.indexOf(head));
+        jumping = new Date().getTime();
+        $('menu').scrollTop = head.offsetTop;
       });
       add($('filters'), b);
+    });
+    add($('menu'), list);
+    function mark(k) {
+      var all = $('filters').children;
+      for (var i = 0; i < all.length; i++) all[i].className = all[i].className.replace(/ on/g, '') + (i === k ? ' on' : '');
+    }
+    mark(0);
+    // 捲動時標出目前所在的分區
+    $('menu').addEventListener('scroll', function () {
+      if (new Date().getTime() - jumping < 600) return;
+      var top = $('menu').scrollTop + 8, k = 0;
+      for (var i = 0; i < heads.length; i++) if (heads[i].offsetTop <= top) k = i;
+      mark(k);
     });
     for (var n = 1; n <= 10; n++) (function (amount) {
       var b = btn(String(amount), '', function () { setQty(amount); });
@@ -194,7 +234,7 @@
       var n = counts[m.id] || 0, c = cards[m.id];
       c.count.textContent = '×' + n;
       c.count.hidden = !n;
-      c.card.className = 'card' + (n ? ' has' : '') + (current && current.id === m.id ? ' sel' : '');
+      c.card.className = c.base + (n ? ' has' : '') + (current && current.id === m.id ? ' sel' : '') + (soldOut(m.id) ? ' out' : '');
     });
     $('total').textContent = '$' + sum;
     $('order-title').textContent = editing ? '修改 ' + pad(editing.queue) + ' 號' : '本筆訂單';

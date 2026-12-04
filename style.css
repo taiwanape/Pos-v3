@@ -43,9 +43,33 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 .cell { width: 33.333%; padding: 2px; display: -webkit-flex; display: flex; }
 .card { -webkit-flex: 1 1 0%; flex: 1 1 0%; min-width: 0; min-height: 72px; padding: 4px 8px 4px 5px; text-align: left; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; touch-action: manipulation; }
 .card { position: relative; }
-.size-tag { position: absolute; left: 4px; top: 4px; min-width: 26px; height: 24px; line-height: 24px; padding: 0 4px; border-radius: 7px 0 8px 0; text-align: center; font-size: 16px; font-weight: 800; color: #fff; pointer-events: none; }
-.size-tag.size-l { background: #a23a29; }
-.size-tag.size-s { background: #2f6b52; }
+/* 分區：左邊直排色條寫區名，不佔高度 */
+#menu { position: relative; }
+#menu-list { display: block; }
+.sec { display: -webkit-flex; display: flex; }
+.sec.two .cell { width: 50%; }
+.sec-head { -webkit-flex: none; flex: none; width: 28px; margin: 2px; border-radius: 8px; color: #fff; font-size: 16px; font-weight: 800; letter-spacing: 3px;
+  -webkit-writing-mode: vertical-rl; writing-mode: vertical-rl; text-align: center; padding: 6px 0; overflow: hidden; }
+.sec-cells { -webkit-flex: 1; flex: 1; min-width: 0; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-content: flex-start; align-content: flex-start; }
+.sec-0 .sec-head { background: #c97a32; } #filters .sec-0 { border-bottom: 4px solid #c97a32; }
+.sec-1 .sec-head { background: #b04434; } #filters .sec-1 { border-bottom: 4px solid #b04434; }
+.sec-2 .sec-head { background: #b8921c; } #filters .sec-2 { border-bottom: 4px solid #b8921c; }
+.sec-3 .sec-head { background: #2f7a9c; } #filters .sec-3 { border-bottom: 4px solid #2f7a9c; }
+.sec-4 .sec-head { background: #7a5a9e; } #filters .sec-4 { border-bottom: 4px solid #7a5a9e; }
+.sec-5 .sec-head { background: #5a7f47; } #filters .sec-5 { border-bottom: 4px solid #5a7f47; }
+.pair-box { -webkit-flex: 1 1 0%; flex: 1 1 0%; min-width: 0; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
+  background: #fffdf8; border: 1px solid #d3cfbf; border-radius: 10px; padding: 4px 5px; }
+.pair-box img { -webkit-flex: none; flex: none; width: 78px; height: 52px; border-radius: 7px; margin-right: 8px; background: #e9e3d3; }
+.pair-side { -webkit-flex: 1; flex: 1; min-width: 0; }
+.pair-name { display: block; font-size: 18px; font-weight: 700; line-height: 1.15; padding: 0 0 3px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pair-btns { display: -webkit-flex; display: flex; margin: 0 -2px; }
+.card.half { min-height: 44px; margin: 0 2px; padding: 7px 4px 0; text-align: center; -webkit-justify-content: center; justify-content: center; white-space: nowrap; }
+.card.half .card-name { display: inline; font-size: 19px; font-weight: 800; margin-right: 5px; }
+.card.half.big .card-name { color: #a23a29; }
+.card.half.small .card-name { color: #2f6b52; }
+.card.half .card-price { font-size: 17px; }
+.card.half .card-count { position: absolute; top: 1px; right: 1px; float: none; margin: 0; min-width: 22px; padding: 0 4px; font-size: 11px; line-height: 15px; }
+.card.half.has { border-color: #214b3b; }
 .card img { -webkit-flex: none; flex: none; width: 78px; height: 52px; border-radius: 7px; margin-right: 8px; pointer-events: none; background: #e9e3d3; }
 .card-text { -webkit-flex: 1; flex: 1; min-width: 0; }
 .card-name { display: block; font-size: 18px; font-weight: 700; line-height: 1.15; }
@@ -56,9 +80,9 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 .card-egg b { display: block; font-size: 17px; }
 .card-egg small { font-size: 14px; font-weight: 700; }
 .card-egg:active { background: #f6c945; }
-.cell.out .card img { opacity: .35; }
-.cell.out .card-price { color: #a23a29; }
-.cell.out .card-egg { background: #f3efe4; border-color: #d3cfbf; }
+.card.out img { opacity: .35; }
+.card.out .card-price { color: #a23a29; }
+.card-egg:disabled { background: #f3efe4; border-color: #d3cfbf; }
 .card.has { background: #e2ecdd; border-color: #214b3b; }
 .card.sel { box-shadow: inset 0 0 0 2px #214b3b; }
 
@@ -165,7 +189,10 @@ h3.sub { margin: 10px 0 2px; font-size: 17px; color: #214b3b; }
 .set .sold.on { background: #a23a29; border-color: #a23a29; color: #fff; font-weight: 700; }
 .set.out .set-name { color: #a23a29; }
 
-@media (orientation: landscape) and (min-height: 800px) { .card { min-height: 84px; } .card img { width: 84px; height: 56px; } .card-name, .card-price { font-size: 19px; } }
+@media (orientation: landscape) and (min-height: 800px) { .card { min-height: 84px; } .card.half { min-height: 48px; } .card img, .pair-box img { width: 84px; height: 56px; } .card-name, .card-price, .pair-name { font-size: 19px; } }
+
+/* 橫放但不夠寬：大小份卡片先拿掉圖，留空間給兩顆按鈕 */
+@media (orientation: landscape) and (max-width: 1250px) { .pair-box img { display: none; } }
 
 /* 直向：菜單在上、訂單在下 */
 @media (orientation: portrait) and (max-width: 1100px) {
@@ -180,6 +207,8 @@ h3.sub { margin: 10px 0 2px; font-size: 17px; color: #214b3b; }
 @media (max-width: 700px) {
   #top { min-height: 50px; background-image: none; } #top h1 { font-size: 18px; } #top .phone { margin-left: 8px; font-size: 14px; letter-spacing: 0; } .top-btn { padding: 0 9px; margin-left: 6px; font-size: 15px; }
   .cell { width: 50%; } .card { min-height: 58px; } .card-egg { width: 48px; } .card-egg b { font-size: 15px; } .card-egg small { font-size: 12px; } .card img { width: 57px; height: 38px; margin-right: 6px; } .card-name, .card-price { font-size: 16px; }
+  .pair-box img { display: none; } .pair-name { font-size: 16px; } .card.half .card-name { font-size: 17px; margin-right: 3px; } .card.half .card-price { font-size: 15px; } .card.half { padding: 7px 2px 0; }
+  .sec-head { width: 22px; font-size: 14px; letter-spacing: 1px; }
   #main { padding: 5px; padding-bottom: calc(5px + env(safe-area-inset-bottom)); } #order-side { padding: 5px; }
   #qty-keys button { min-height: 44px; font-size: 18px; }
   #filters button { font-size: 15px; }
@@ -187,12 +216,13 @@ h3.sub { margin: 10px 0 2px; font-size: 17px; color: #214b3b; }
   .hist .open em { float: right; }
   .pick-top b { font-size: 26px; } .pick button { padding: 0 8px; } .set .step { width: 44px; } .set-price { width: 54px; } .set .sold { width: 70px; }
 }
-@media (max-width: 480px) { #top h1 { line-height: 1.15; } #top .phone { display: block; margin-left: 0; font-size: 13px; } #qty-keys div { width: 20%; } #qty-caption { font-size: 14px; padding-bottom: 0; } #sum > span { display: none; } }
+@media (max-width: 480px) { .sec-head { width: 6px; font-size: 0; padding: 0; margin: 2px 1px; } #top h1 { line-height: 1.15; } #top .phone { display: block; margin-left: 0; font-size: 13px; } #qty-keys div { width: 20%; } #qty-caption { font-size: 14px; padding-bottom: 0; } #sum > span { display: none; } }
 /* 橫放手機 */
 @media (orientation: landscape) and (max-height: 520px) {
   #top { min-height: 48px; background-image: none; padding-top: 2px; padding-bottom: 2px; } #order-side { width: 45%; }
   #main { padding-top: 4px; padding-bottom: 4px; }
   #filters { display: none; } .cell { width: 50%; } .card { min-height: 54px; } .card img { width: 48px; height: 32px; margin-right: 5px; } .card-name, .card-price { font-size: 16px; }
+  .pair-box img { display: none; } .pair-name { font-size: 15px; padding-bottom: 1px; } .card.half { min-height: 44px; } .card.half .card-name { font-size: 16px; } .card.half .card-price { font-size: 14px; } .sec-head { width: 20px; font-size: 13px; letter-spacing: 0; }
   #qty-caption { display: none; } #qty-keys div { width: 20%; } #qty-keys button { min-height: 44px; }
   #pay { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; padding-top: 3px; } #sum { -webkit-flex: none; flex: none; padding-right: 6px; } #sum > span { display: none; } #total { font-size: 22px; }
   #cash { min-height: 48px; font-size: 15px; padding: 0 8px; }
