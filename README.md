@@ -38,8 +38,8 @@
 
 - `menu.json`：品項、價格、順序、加蛋規則，與 Godot 版相同的檔案。
 - `app.js` 介面與結帳；`store.js` IndexedDB；`voice.js` 語音；`legacy.js` 舊紀錄與 CSV；`sw.js` 離線快取。
-- 改版後請把 `sw.js` 的 `VERSION` 加一。店裡的平板重新開啟頁面一到兩次後會換成新版。
-- `assets/voice/` 沿用 Godot 版的 Door Chow 女聲（ElevenLabs）原檔；餐點圖由 Godot 版的圖縮小。
+- 改版後請把 `sw.js` 的 `VERSION` 加一。平板會在沒有點到一半的單時自動換新版，忙碌中上方會出現「更新新版」。
+- `assets/voice/` 沿用 Godot 版的 Door Chow 女聲（ElevenLabs）原檔；餐點圖由 Godot 版的圖縮小；米粉羹與上方橫幅以 Grok 依原圖風格重新生成。
 
 ## 測試
 

@@ -22,7 +22,7 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 #app { height: 100%; display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column; background: #f3eee1; }
 #top { -webkit-flex: none; flex: none; min-height: 56px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center;
   padding: 6px 12px; padding-left: calc(12px + env(safe-area-inset-left)); padding-right: calc(12px + env(safe-area-inset-right)); padding-top: calc(6px + env(safe-area-inset-top));
-  background: #183a2d url(assets/hero.jpg) 55% 45% no-repeat; background-size: auto 170%; }
+  background: #183a2d url(assets/hero.jpg) 52% 50% no-repeat; background-size: auto 150%; }
 #top h1 { -webkit-flex: 1; flex: 1; margin: 0; font-size: 24px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .top-btn { margin-left: 8px; white-space: nowrap; font-weight: 700; }
 #voice-toggle[aria-pressed="false"] { color: #6b7069; }
@@ -40,6 +40,10 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 #menu-list { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
 .cell { width: 33.333%; padding: 2px; display: -webkit-flex; display: flex; }
 .card { -webkit-flex: 1 1 0%; flex: 1 1 0%; min-width: 0; min-height: 72px; padding: 4px 8px 4px 5px; text-align: left; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; touch-action: manipulation; }
+.card { position: relative; }
+.size-tag { position: absolute; left: 4px; top: 4px; min-width: 26px; height: 24px; line-height: 24px; padding: 0 4px; border-radius: 7px 0 8px 0; text-align: center; font-size: 16px; font-weight: 800; color: #fff; pointer-events: none; }
+.size-tag.size-l { background: #a23a29; }
+.size-tag.size-s { background: #2f6b52; }
 .card img { -webkit-flex: none; flex: none; width: 78px; height: 52px; border-radius: 7px; margin-right: 8px; pointer-events: none; background: #e9e3d3; }
 .card-text { -webkit-flex: 1; flex: 1; min-width: 0; }
 .card-name { display: block; font-size: 18px; font-weight: 700; line-height: 1.15; }

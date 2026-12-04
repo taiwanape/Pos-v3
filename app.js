@@ -57,6 +57,9 @@
       var count = el('span', 'card-count');
       add(text, name, count, el('span', 'card-price', '$' + item.price));
       add(card, img, text);
+      // 大小份用同一張圖，在圖上標出來免得按錯
+      var size = /\((大|小)\)/.exec(item.name);
+      if (size) add(card, el('span', 'size-tag ' + (size[1] === '大' ? 'size-l' : 'size-s'), size[1]));
       var cell = add(el('div', 'cell'), card);
       if (item.canAddEgg) {
         var egg = btn('', 'card-egg', function () { addItem(item.id, true); });
