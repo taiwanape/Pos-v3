@@ -67,6 +67,23 @@ try {
   await wait(3000);
   const gate = await call('POST', S + '/execute/async', { script: 'var d=arguments[0],a=new Audio("assets/voice/05.mp3");a.play().then(function(){a.pause();d("allowed")},function(e){d(e.name)});setTimeout(function(){d("timeout")},5000)', args: [] });
   console.log('AUTOPLAY without tap:', gate);
+  if (kind === 'ipad') {
+    // 對照組：無樣式的純按鈕，判斷點擊沒送達是工具還是頁面問題
+    const probe = async label => {
+      const b = await find('css selector', '#probe');
+      await call('POST', `${S}/element/${b}/click`, {});
+      await wait(1500);
+      console.log('CONTROL', label, JSON.stringify(await js('return window.__p')));
+    };
+    await js('window.__p=[];var b=document.createElement("button");b.id="probe";b.textContent="probe";b.style.cssText="position:fixed;left:300px;top:300px;z-index:99;width:120px;height:60px";["touchstart","touchend","click"].forEach(function(t){b.addEventListener(t,function(e){window.__p.push(t)})});document.body.appendChild(b)');
+    await probe('on POS page');
+    await call('POST', S + '/url', { url: 'data:text/html,<meta name=viewport content="width=device-width"><button id=probe style="width:120px;height:60px">probe</button><script>window.__p=[];["touchstart","touchend","click"].forEach(function(t){probe.addEventListener(t,function(){__p.push(t)})})</script>' });
+    await wait(2000);
+    await probe('on blank page');
+    await call('POST', S + '/url', { url });
+    await until('return document.documentElement.hasAttribute("data-ready")', 60000);
+    await wait(2000);
+  }
   await js('window.__t=0;Voice.media.addEventListener("timeupdate",function(){window.__t=Math.max(window.__t,Voice.media.currentTime)})');
   await tap('.card[data-id="5"]');
   await until('return Voice.state.playing>0||Voice.state.web>0||Voice.state.error');
