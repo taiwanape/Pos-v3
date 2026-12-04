@@ -495,6 +495,26 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
   }
 
+  /* ---------- 新版：離線快取換新後，閒置時自動重新載入，不必手動重整好幾次 ---------- */
+  function registerWorker() {
+    var sw = navigator.serviceWorker, had = !!sw.controller, pending = false;
+    function idle() { return !cart.length && !editing && !saving && $('layer').hidden; }
+    function apply() { if (pending && idle()) location.reload(); }
+    sw.addEventListener('controllerchange', function () {
+      if (!had) return; // 第一次安裝，頁面本來就是最新的
+      pending = true;
+      $('update-ready').hidden = false;
+      apply();
+    });
+    $('update-ready').addEventListener('click', function () { location.reload(); });
+    // 結完帳、關掉視窗時再看一次
+    document.addEventListener('click', function () { setTimeout(apply, 0); }, true);
+    sw.register('sw.js').then(function (reg) {
+      document.addEventListener('visibilitychange', function () { if (!document.hidden) try { reg.update(); } catch (e) {} });
+      setInterval(function () { try { reg.update(); } catch (e) {} }, 30 * 60000);
+    }, function () {});
+  }
+
   /* ---------- 啟動 ---------- */
   function fit() { $('app').style.height = window.innerHeight + 'px'; reveal(); }
   function start() {
@@ -535,7 +555,7 @@
       if ((e.key === 'Escape' || e.keyCode === 27) && !$('layer').hidden) close();
     });
     try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(null, function () {}); } catch (e) {}
-    if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(null, function () {});
+    if ('serviceWorker' in navigator && location.protocol === 'https:') registerWorker();
     document.documentElement.setAttribute('data-ready', '1');
   }
   var xhr = new XMLHttpRequest();
