@@ -11,8 +11,12 @@ if (kind === 'ipad') {
   const d = found[0];
   console.log('SIM', d.os, d.name);
   execSync(`xcrun simctl boot ${d.udid}; xcrun simctl bootstatus ${d.udid} -b`, { stdio: 'inherit', timeout: 600000 });
-  execSync(`xcrun simctl openurl ${d.udid} ${url}`, { stdio: 'inherit', timeout: 120000 });
-  await wait(45000);
+  await wait(90000); // 剛開機的模擬器還在建索引
+  for (let i = 0; i < 4; i++) {
+    try { execSync(`xcrun simctl openurl ${d.udid} ${url}`, { stdio: 'inherit', timeout: 120000 }); break; }
+    catch (e) { console.log('openurl retry'); await wait(20000); }
+  }
+  await wait(30000);
   want = { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': d.udid };
 }
 const port = 4460, drv = spawn('safaridriver', ['-p', String(port)], { stdio: 'inherit' });
