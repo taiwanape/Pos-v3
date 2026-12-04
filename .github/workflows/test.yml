@@ -17,11 +17,13 @@ jobs:
   safari:
     strategy:
       fail-fast: false
-      matrix: { os: [macos-14, macos-15, macos-26] }
+      matrix: { os: [macos-15, macos-26] }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+      - name: 等 Pages 部署這個版本
+        run: for i in $(seq 60); do curl -fsS "https://taiwanape.github.io/Pos-v3/app.js?$i" -o live.js && curl -fsS "https://taiwanape.github.io/Pos-v3/sw.js?$i" -o live-sw.js && cmp -s live.js app.js && cmp -s live-sw.js sw.js && exit 0; sleep 10; done; exit 1
       - run: sudo safaridriver --enable && xcrun simctl list devices available | grep -E 'iOS|iPad'
       - name: macOS Safari
         if: always()
