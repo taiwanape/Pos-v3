@@ -262,7 +262,7 @@ test('卡片直接加蛋、收整張鈔票一鍵結帳、作廢與恢復', async
   assert.deepEqual(await page.$$eval('.line', l => l.map(x => x.querySelector('b').textContent + x.querySelector('.num').textContent)), ['蚵仔煎＋蛋2', '蚵仔煎1']);
   assert.equal(await text(page, '#total'), '$245');
   const quick = page.locator('#quick button');
-  assert.deepEqual(await quick.evaluateAll(b => b.map(x => x.textContent + x.disabled)), ['收 $100true', '收 $500false', '收 $1000false']);
+  assert.deepEqual(await quick.evaluateAll(b => b.map(x => x.textContent + x.disabled)), ['收 $100true', '收 $500false', '收 $1000false', '行動支付false']);
   await quick.nth(1).tap();
   await page.waitForSelector('.ticket');
   assert.match(await text(page, '.dialog'), /001 號[\s\S]*找零\s*\$255/);
@@ -298,6 +298,79 @@ test('卡片直接加蛋、收整張鈔票一鍵結帳、作廢與恢復', async
   await page.waitForSelector('text=已恢復');
   assert.match(await text(page, '.ticket'), /取餐號[\s\S]*001 號/);
   assert(!(await rows(page)).some(o => o.voided));
+  await ctx.close();
+});
+
+test('行動支付分開統計、待出餐叫號、售完與改價', async () => {
+  const { ctx, page } = await open(1180, 820);
+  await page.evaluate(() => { window.__said = []; Voice.say = t => { window.__said.push(t); return true; }; });
+  assert.equal(await text(page, '#pickup-open'), '出餐');
+  // 行動支付：一鍵結帳，金額＝合計，不找零
+  await card(page, 5).tap(); await card(page, 18).tap();
+  await page.locator('#quick .mobile-pay').tap();
+  await press(page, 'LINE Pay');
+  await page.waitForSelector('.ticket');
+  assert.match(await text(page, '.dialog'), /001 號[\s\S]*合計\s*\$75[\s\S]*付款\s*LINE Pay/);
+  await press(page, '完成');
+  await card(page, 18).tap();
+  await page.locator('#quick button').nth(0).tap();
+  await page.waitForSelector('.ticket');
+  await press(page, '完成');
+  assert.equal(await text(page, '#pickup-open'), '待出餐 2');
+  // 出餐：舊的在前，叫號用語音，完成後移到剛出餐，可退回
+  await page.locator('#pickup-open').tap();
+  await page.waitForSelector('.pick');
+  assert.deepEqual(await page.$$eval('.pick:not(.done) .pick-top b', b => b.map(x => x.textContent)), ['001', '002']);
+  await page.locator('.pick').first().getByRole('button', { name: '叫號' }).tap();
+  assert.deepEqual(await page.evaluate(() => window.__said), ['1號，請取餐']);
+  await page.locator('.pick').first().getByRole('button', { name: '出餐完成' }).tap();
+  await page.waitForFunction(() => document.querySelectorAll('.pick.done').length === 1);
+  assert.equal(await text(page, '#pickup-open'), '待出餐 1');
+  await page.screenshot({ path: `${shots}/${name}-pickup.png` });
+  await press(page, '退回');
+  await page.waitForFunction(() => document.querySelectorAll('.pick:not(.done)').length === 2);
+  await page.locator('.pick').nth(1).getByRole('button', { name: '出餐完成' }).tap();
+  await page.waitForFunction(() => document.querySelectorAll('.pick.done').length === 1);
+  await press(page, '關閉');
+  assert.equal(await text(page, '#pickup-open'), '待出餐 1');
+  // 統計分付款方式；CSV 帶付款欄，可讀回
+  await page.locator('#history-open').tap();
+  await page.waitForSelector('.hist');
+  assert.match(await text(page, '#layer'), /001 號\s*外帶・LINE Pay/);
+  const [dl] = await Promise.all([page.waitForEvent('download'), press(page, '匯出 CSV')]);
+  const back = await page.evaluate(([t, m]) => Legacy.parseFile(t, m), [fs.readFileSync(await dl.path(), 'utf8'), JSON.parse(fs.readFileSync(path.join(root, 'menu.json')))]);
+  assert.equal(back.find(o => o.queue === 1).pay, 'LINE Pay');
+  assert(!back.find(o => o.queue === 2).pay);
+  await press(page, '銷售統計');
+  await page.waitForSelector('.rows');
+  assert.match(await text(page, '.dialog'), /付款方式\s*現金\s*\$15\s*LINE Pay\s*\$75/);
+  // 菜單設定：售完不能點，改價後新點的照新價，重整後還在
+  await press(page, '回紀錄');
+  await press(page, '菜單設定');
+  const set = id => page.locator(`.set[data-id="${id}"]`);
+  await set(18).getByRole('button', { name: '供應中' }).tap();
+  await set(1).getByRole('button', { name: '＋5' }).tap();
+  await press(page, '完成');
+  assert(await card(page, 18).isDisabled());
+  assert.equal(await text(page, `.card[data-id="18"] .card-price`), '售完');
+  await card(page, 1).tap();
+  await page.locator('.card-egg[data-id="1"]').tap();
+  assert.equal(await text(page, '#total'), '$190');
+  await page.reload(); await page.waitForSelector('html[data-ready]');
+  assert(await card(page, 18).isDisabled());
+  assert.equal(await text(page, `.card[data-id="1"] .card-price`), '$90');
+  assert.equal(await text(page, '#total'), '$190');
+  await page.screenshot({ path: `${shots}/${name}-soldout.png` });
+  // 修改行動支付的單，付款方式保留
+  await page.locator('#clear').tap(); await press(page, '清空');
+  await page.locator('#history-open').tap();
+  await page.waitForSelector('.hist');
+  await page.locator('.hist', { hasText: '001 號' }).getByRole('button', { name: '修改' }).tap();
+  await page.waitForSelector('#order-head.editing');
+  assert.match(await text(page, '#cash'), /LINE Pay/);
+  await page.locator('#checkout').tap();
+  await page.waitForSelector('.ticket');
+  assert.match(await text(page, '.dialog'), /付款\s*LINE Pay/);
   await ctx.close();
 });
 

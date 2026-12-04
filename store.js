@@ -60,10 +60,11 @@
     o.total = body.total;
     o.cash = body.cash;
     o.change = body.cash - body.total;
+    if (body.pay && body.pay !== '現金') o.pay = body.pay; else delete o.pay;
     return o;
   }
 
-  // body: {items, dining, total, cash}
+  // body: {items, dining, total, cash, pay}；served 為空字串＝還沒出餐
   api.create = function (uid, body, cb) {
     var now = api.now();
     run('readwrite', function (orders, meta, box) {
@@ -84,7 +85,7 @@
             c.date = now.date;
             c.queue = highest + 1;
             c.seq += 1;
-            box.value = apply({ uid: uid, source: 'v3', seq: c.seq, queue: c.queue, date: now.date, time: now.time }, body);
+            box.value = apply({ uid: uid, source: 'v3', seq: c.seq, queue: c.queue, date: now.date, time: now.time, served: '' }, body);
             meta.put(c);
             orders.put(box.value);
           };
@@ -113,6 +114,19 @@
         if (!e.target.result) { tx.abort(); return; }
         box.value = e.target.result;
         if (on) box.value.voided = now.date + ' ' + now.time; else delete box.value.voided;
+        orders.put(box.value);
+      };
+    }, cb);
+  };
+
+  // 出餐：記下出餐時間；退回時清成空字串，回到待出餐
+  api.setServed = function (uid, on, cb) {
+    var now = api.now();
+    run('readwrite', function (orders, meta, box, tx) {
+      orders.get(uid).onsuccess = function (e) {
+        if (!e.target.result) { tx.abort(); return; }
+        box.value = e.target.result;
+        box.value.served = on ? now.time : '';
         orders.put(box.value);
       };
     }, cb);

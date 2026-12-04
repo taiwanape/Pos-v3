@@ -94,4 +94,19 @@
     report(false);
   };
   api.retry = function () { api.play(last || 1); };
+  // 叫號用瀏覽器內建語音，必須在手指點擊時呼叫（iPad 才會出聲）
+  api.say = function (text) {
+    var s = window.speechSynthesis;
+    api.state.said = text;
+    if (!s || !window.SpeechSynthesisUtterance) return false;
+    latest++;
+    stop();
+    try { s.cancel(); } catch (e) {}
+    var u = new SpeechSynthesisUtterance(text), vs = s.getVoices ? s.getVoices() : [];
+    u.lang = 'zh-TW';
+    u.rate = 0.9;
+    for (var i = 0; i < vs.length; i++) if (/zh[-_]TW/i.test(vs[i].lang)) { u.voice = vs[i]; break; }
+    s.speak(u);
+    return true;
+  };
 }());
