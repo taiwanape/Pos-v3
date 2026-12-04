@@ -11,6 +11,8 @@ if (kind === 'ipad') {
   const d = found[0];
   console.log('SIM', d.os, d.name);
   execSync(`xcrun simctl boot ${d.udid}; xcrun simctl bootstatus ${d.udid} -b`, { stdio: 'inherit', timeout: 600000 });
+  execSync(`xcrun simctl openurl ${d.udid} ${url}`, { stdio: 'inherit', timeout: 120000 });
+  await wait(45000);
   want = { browserName: 'safari', platformName: 'iOS', 'safari:useSimulator': true, 'safari:deviceUDID': d.udid };
 }
 const port = 4460, drv = spawn('safaridriver', ['-p', String(port)], { stdio: 'inherit' });
@@ -25,7 +27,7 @@ let failed = 0;
 const check = (ok, n, extra = '') => { console.log(ok ? 'PASS' : 'FAIL', n, extra); if (!ok) failed++; };
 let sid;
 try {
-  for (let i = 0; i < 4 && !sid; i++) {
+  for (let i = 0; i < 8 && !sid; i++) {
     try {
       const s = await call('POST', '/session', { capabilities: { alwaysMatch: want } });
       sid = s.sessionId;
@@ -36,7 +38,19 @@ try {
   const S = '/session/' + sid;
   const js = (script, ...args) => call('POST', S + '/execute/sync', { script, args });
   const find = async (using, value) => Object.values(await call('POST', S + '/element', { using, value }))[0];
-  const click = async id => call('POST', `${S}/element/${id}/click`, {});
+  const ELEMENT = 'element-6066-11e4-a52e-4f735466cecf';
+  const click = async id => {
+    if (kind === 'mac') return call('POST', `${S}/element/${id}/click`, {});
+    // iPad：用觸控指標，等事件真的到頁面；沒送達才重送
+    await js('arguments[0].scrollIntoView({block:"nearest"});window.__n=window.__n||0;if(!window.__h){window.__h=1;window.__ev=[];["touchstart","touchend","click"].forEach(function(t){document.addEventListener(t,function(e){window.__ev.push(t+":"+e.isTrusted);if(t==="click")window.__n++},true)})}', { [ELEMENT]: id });
+    const n = await js('return window.__n');
+    for (let i = 0; i < 4; i++) {
+      await call('POST', S + '/actions', { actions: [{ type: 'pointer', id: 'finger', parameters: { pointerType: 'touch' }, actions: [{ type: 'pointerMove', duration: 0, origin: { [ELEMENT]: id }, x: 0, y: 0 }, { type: 'pointerDown', button: 0 }, { type: 'pause', duration: 80 }, { type: 'pointerUp', button: 0 }] }] });
+      for (let k = 0; k < 12; k++) { if (await js('return window.__n') > n) return; await wait(250); }
+      console.log('tap not delivered, retry', i);
+    }
+    throw new Error('tap not delivered');
+  };
   const tap = async css => click(await find('css selector', css));
   const button = async t => click(await find('xpath', `//*[@id="layer"]//button[normalize-space()="${t}"]`));
   const until = async (script, ms = 15000) => { for (let t = 0; t < ms; t += 250) { const v = await js(script); if (v) return v; await wait(250); } return null; };
@@ -52,6 +66,8 @@ try {
   await until('return Voice.state.playing>0||Voice.state.web>0||Voice.state.error');
   await wait(800);
   const v = await js('return {state:Voice.state,t:window.__t,dur:Voice.media.duration}');
+  console.log('EVENTS', JSON.stringify(await js('return window.__ev||[]')));
+  await shot('first-tap');
   check(v.state.playing > 0 && v.t > 0, 'first tap plays voice', JSON.stringify(v));
   await tap('#qty-keys div:nth-child(3) button');
   await tap('.card[data-id="1"]');
@@ -90,7 +106,11 @@ try {
       await shot(o);
     }
   }
-} catch (e) { failed++; console.log('ERROR', e.stack); }
+} catch (e) {
+  failed++;
+  console.log('ERROR', e.stack);
+  if (kind === 'ipad') try { execSync(`xcrun simctl io booted screenshot ${shots}/ipad-error.png`); } catch (x) {}
+}
 try { if (sid) await call('DELETE', '/session/' + sid); } catch (e) {}
 drv.kill();
 process.exit(failed ? 1 : 0);
