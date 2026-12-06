@@ -48,6 +48,7 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 #menu-list { display: block; }
 .sec { display: -webkit-flex; display: flex; }
 .sec.two .cell { width: 50%; }
+.sec.four .cell { width: 25%; }
 .sec-head { -webkit-flex: none; flex: none; width: 28px; margin: 2px; border-radius: 8px; color: #fff; font-size: 16px; font-weight: 800; letter-spacing: 3px;
   -webkit-writing-mode: vertical-rl; writing-mode: vertical-rl; text-align: center; padding: 6px 0; overflow: hidden; }
 .sec-cells { -webkit-flex: 1; flex: 1; min-width: 0; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-content: flex-start; align-content: flex-start; }

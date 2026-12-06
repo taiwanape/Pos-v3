@@ -3,7 +3,7 @@
   var EGG = 10, DRAFT = 'wujie_v3_draft', BACKUP = 'wujie_v3_backup', SETTINGS = 'wujie_v3_menu', PAGE = 100, QUICK = [100, 500, 1000];
   var PHONE = '03-9505237', PAYS = ['LINE Pay', '街口支付', '台灣Pay', '轉帳'];
   // 分區與順序；[大, 小] 兩個編號合成一張卡
-  var SECTIONS = [['煎類', [1, 2, 3, 4], 'two'], ['麵線・羹', [[5, 6], [20, 21], [9, 10]]], ['麵', [[19, 13], 11, 12]], ['湯', [14, 15, 16]], ['小吃', [7, 8, 17, 18]]];
+  var SECTIONS = [['煎類', [1, 2, 3, 4], 'two'], ['麵線・羹', [[5, 6], [20, 21], [9, 10]]], ['麵', [[19, 13], 11, 12]], ['湯', [14, 15, 16]], ['小吃', [7, 8, 17, 18], 'four']];
   var SOURCE = { v1: '原版', v2: 'HTML 第二版', godot: 'Godot 版', v3: '新版' };
   var pad = window.Legacy.pad, Store = window.Store, Voice = window.Voice, Legacy = window.Legacy;
   var menu = [], byId = {}, cards = {}, qtyKeys = [];
