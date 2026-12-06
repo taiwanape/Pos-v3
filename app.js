@@ -171,12 +171,26 @@
     select(cart.length - 1);
   }
   function select(i) { selected = i; render(); reveal(); }
+  // 明細超出時，上下緣加陰影，提醒還有被捲走的品項
+  function shade() {
+    var b = $('lines'), up = b.scrollTop > 2, down = b.scrollTop + b.clientHeight < b.scrollHeight - 2;
+    b.className = 'scroll' + (up ? ' up' : '') + (down ? ' down' : '');
+  }
+  // 營業中螢幕不要自己變暗鎖住（iPadOS 16.4 以上支援）
+  var lock = null;
+  function awake() {
+    try {
+      if (lock || document.hidden || !navigator.wakeLock) return;
+      navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }, function () {});
+    } catch (e) {}
+  }
   function reveal() {
     var box = $('lines'), row = box.children[selected];
     if (selected < 0 || !row) return;
     var b = box.getBoundingClientRect(), r = row.getBoundingClientRect();
     if (r.top < b.top) box.scrollTop -= b.top - r.top;
     else if (r.bottom > b.bottom) box.scrollTop += r.bottom - b.bottom;
+    shade();
   }
   function setQty(n) { if (cart[selected]) { cart[selected].qty = n; render(); } }
   function step(i, delta) {
@@ -217,6 +231,11 @@
       add(box, row);
     });
     box.scrollTop = keep;
+    var pieces = 0;
+    cart.forEach(function (l) { pieces += l.qty; });
+    $('order-count').textContent = '共 ' + pieces + ' 份';
+    $('order-count').hidden = !pieces;
+    shade();
     var current = cart[selected];
     $('qty-caption').textContent = current ? '份數：' + label(current) : '先點餐點，再按份數';
     qtyKeys.forEach(function (b, i) {
@@ -712,6 +731,11 @@
     // 跨日、或另一個分頁結帳後，出餐數字要跟著變
     setInterval(function () { refreshPickup(); paintMenu(); }, 60000);
     document.addEventListener('visibilitychange', function () { if (!document.hidden) { refreshPickup(); paintMenu(); } });
+    $('lines').addEventListener('scroll', shade);
+    // 需要先有一次觸控才能要求不鎖螢幕
+    document.addEventListener('click', awake, true);
+    document.addEventListener('visibilitychange', awake);
+    awake();
     fit();
     Voice.preload(menu.map(function (m) { return m.id; }));
     window.addEventListener('resize', fit);
