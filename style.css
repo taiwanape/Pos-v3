@@ -116,11 +116,11 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 #quick { padding-top: 6px; }
 #quick .mobile-pay { color: #214b3b; background: #e6f0ea; border-color: #9fbfae; }
 #quick button { min-height: 48px; font-size: 18px; letter-spacing: -0.3px; font-weight: 700; white-space: nowrap; padding: 0 2px; }
-#pay { -webkit-flex: none; flex: none; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: center; align-items: center; padding-top: 6px; }
-#sum { -webkit-flex: 1; flex: 1; white-space: nowrap; font-size: 20px; font-weight: 700; }
-#total { font-size: 46px; font-weight: 800; color: #16362a; letter-spacing: 1px; }
-#cash { text-align: right; line-height: 1.25; min-height: 56px; font-size: 18px; font-weight: 700; white-space: nowrap; }
-#checkout { width: 100%; min-height: 64px; margin-top: 6px; font-size: 28px; letter-spacing: 4px; white-space: nowrap; }
+#pay { -webkit-flex: none; flex: none; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-items: center; align-items: center; margin-top: 6px; padding: 6px 8px 8px; background: #fff6d8; border: 2px solid #e3c25a; border-radius: 12px; }
+#sum { -webkit-flex: 1; flex: 1; white-space: nowrap; font-size: 26px; font-weight: 800; color: #16362a; }
+#total { font-size: 62px; line-height: 1.05; font-weight: 900; color: #b0261a; letter-spacing: 1px; }
+#cash { text-align: right; line-height: 1.25; min-height: 60px; font-size: 20px; background: #fff; font-weight: 700; white-space: nowrap; }
+#checkout { width: 100%; min-height: 72px; margin-top: 6px; font-size: 34px; font-weight: 800; letter-spacing: 6px; white-space: nowrap; }
 
 #layer { position: fixed; z-index: 10; left: 0; top: 0; right: 0; bottom: 0; background: rgba(16,32,24,.72); display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
   padding: 10px; padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
@@ -199,7 +199,7 @@ h3.sub { margin: 10px 0 2px; font-size: 17px; color: #214b3b; }
   #order-side { -webkit-flex: 1 1 0%; flex: 1 1 0%; width: auto; margin: 8px 0 0; }
   #sum { -webkit-flex: none; flex: none; padding-right: 10px; }
   #cash { margin: 0 8px 0 auto; }
-  #checkout { width: auto; -webkit-flex: 1; flex: 1; margin: 0; min-width: 100px; min-height: 52px; }
+  #checkout { width: auto; -webkit-flex: 1; flex: 1; margin: 0; min-width: 100px; min-height: 60px; }
   #pay { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; }
 }
 @media (max-width: 700px) {
@@ -210,11 +210,11 @@ h3.sub { margin: 10px 0 2px; font-size: 17px; color: #214b3b; }
   #main { padding: 5px; padding-bottom: calc(5px + env(safe-area-inset-bottom)); } #order-side { padding: 5px; }
   #qty-keys button { min-height: 44px; font-size: 18px; }
   #filters button { font-size: 15px; }
-  #total { font-size: 32px; } #cash { font-size: 16px; } .line-name b { font-size: 19px; } .line-name i { font-size: 17px; } .line .num { width: 34px; font-size: 22px; } .line .step { width: 44px; min-height: 44px; } #checkout { font-size: 24px; } .money b { font-size: 26px; } .money .change b { font-size: 34px; line-height: 38px; }
+  #total { font-size: 42px; } #sum { font-size: 20px; } #pay { padding: 4px 6px 6px; } #cash { font-size: 16px; } .line-name b { font-size: 19px; } .line-name i { font-size: 17px; } .line .num { width: 34px; font-size: 22px; } .line .step { width: 44px; min-height: 44px; } #checkout { font-size: 26px; letter-spacing: 3px; } .money b { font-size: 26px; } .money .change b { font-size: 34px; line-height: 38px; }
   .hist .open em { float: right; }
   .pick-top b { font-size: 26px; } .pick button { padding: 0 8px; } .set .step { width: 44px; } .set-price { width: 54px; } .set .sold { width: 70px; }
 }
-@media (max-width: 480px) { .sec-head { width: 6px; font-size: 0; padding: 0; margin: 2px 1px; } #top h1 { line-height: 1.15; } #top .phone { display: block; margin-left: 0; font-size: 13px; } #qty-keys div { width: 20%; } #qty-caption { font-size: 14px; padding-bottom: 0; } #sum > span { display: none; } }
+@media (max-width: 480px) { .sec-head { width: 6px; font-size: 0; padding: 0; margin: 2px 1px; } #top h1 { line-height: 1.15; } #top .phone { display: block; margin-left: 0; font-size: 13px; } #qty-keys div { width: 20%; } #qty-caption { font-size: 14px; padding-bottom: 0; } #sum > span { display: none; } #total { font-size: 34px; } #pay { margin-top: 4px; padding: 3px 5px; border-width: 1px; } #cash { min-height: 48px; } #checkout { min-height: 50px; font-size: 22px; } }
 /* 很窄的手機：煎類一列一張，名字與加蛋不擠 */
 @media (max-width: 400px) { .sec.two .cell { width: 100%; } }
 /* 橫放手機 */
@@ -224,10 +224,10 @@ h3.sub { margin: 10px 0 2px; font-size: 17px; color: #214b3b; }
   #filters { display: none; } .cell { width: 50%; } .card { min-height: 54px; } .card-name { font-size: 18px; } .card-price { font-size: 16px; }
   .pair-name { font-size: 16px; padding-bottom: 1px; } .card.half { min-height: 44px; } .card.half .card-name { font-size: 16px; } .card.half .card-price { font-size: 14px; } .sec-head { width: 20px; font-size: 13px; letter-spacing: 0; }
   #qty-caption { display: none; } #qty-keys div { width: 20%; } #qty-keys button { min-height: 44px; }
-  #pay { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; padding-top: 3px; } #sum { -webkit-flex: none; flex: none; padding-right: 6px; } #sum > span { display: none; } #total { font-size: 26px; }
+  #pay { -webkit-flex-wrap: nowrap; flex-wrap: nowrap; padding-top: 3px; } #sum { -webkit-flex: none; flex: none; padding-right: 6px; } #sum > span { display: none; } #total { font-size: 32px; } #pay { margin-top: 3px; padding: 3px 5px; }
   #cash { min-height: 48px; font-size: 15px; padding: 0 8px; } .line-name b { font-size: 17px; } .line-name i { font-size: 15px; } .line .num { width: 30px; font-size: 20px; } .line .step { width: 44px; min-height: 44px; }
   #quick { padding-top: 2px; } #quick button { min-height: 44px; font-size: 14px; letter-spacing: -0.5px; }
-  #checkout { width: auto; -webkit-flex: 1; flex: 1; margin: 0 0 0 6px; min-height: 48px; padding: 0 4px; font-size: 18px; }
+  #checkout { width: auto; -webkit-flex: 1; flex: 1; margin: 0 0 0 6px; min-height: 48px; padding: 0 4px; font-size: 22px; letter-spacing: 2px; }
   .ticket b { font-size: 34px; display: inline; padding: 0 12px; } .pad div { width: 16.666%; } .pad button { min-height: 44px; }
   .dialog { max-width: 620px; padding: 8px; } .dialog-head, .dialog-foot { padding-top: 0; padding-bottom: 2px; } .row > button { min-height: 44px; } #layer { padding: 4px; }
 }
