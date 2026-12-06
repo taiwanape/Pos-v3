@@ -144,8 +144,6 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 .ticket.void { background: #7b2e22; }
 .ticket.void b { text-decoration: line-through; }
 button.danger { color: #a23a29; border-color: #d8a79d; font-weight: 700; }
-.backup-line { -webkit-flex: none; flex: none; font-size: 15px; color: #59615a; padding-bottom: 4px; }
-.backup-line.due { color: #8a5a00; font-weight: 700; }
 .ticket b { display: block; font-size: 58px; line-height: 1.1; letter-spacing: 2px; }
 .rows { margin: 8px 0; }
 .rows div { display: -webkit-flex; display: flex; padding: 6px 2px; border-bottom: 1px solid #eeeadd; font-size: 20px; }

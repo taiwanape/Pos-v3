@@ -450,7 +450,7 @@
   function history(fresh) {
     var today = Store.now().date;
     if (fresh) view = { date: today, search: '', limit: PAGE };
-    var d = dialog('購買紀錄', true), top = el('div', 'today', '讀取中…'), safe = el('div', 'backup-line'), tools = el('div', 'row'), list = el('div');
+    var d = dialog('購買紀錄', true), top = el('div', 'today', '讀取中…'), tools = el('div', 'row'), list = el('div');
     var pick = el('select'), find = el('input');
     pick.setAttribute('aria-label', '日期');
     find.type = 'tel';
@@ -459,9 +459,7 @@
     find.value = view.search;
     add(tools, pick, find);
     d.head.parentNode.insertBefore(top, d.body);
-    d.head.parentNode.insertBefore(safe, d.body);
     d.head.parentNode.insertBefore(tools, d.body);
-    backupLine(safe);
     add(d.body, list);
     var orders = [];
     function draw() {
@@ -659,33 +657,19 @@
   }
 
   /* ---------- 備份提醒：紀錄只在這台裝置，隔天還沒備份就在上方提醒 ---------- */
-  function lastBackup() { try { return localStorage.getItem(BACKUP) || ''; } catch (e) { return ''; } }
   function saveBackup() {
     Store.list('', function (err, list) {
       if (err || !list.length) { notice('沒有備份', err ? '讀不到紀錄，請重新整理頁面。' : '目前沒有購買紀錄。'); return; }
       var now = Store.now();
       download('五結點餐備份-' + now.date + '.json', JSON.stringify({ app: 'wujie-pos-v3', version: 1, orders: list }), 'application/json');
       try { localStorage.setItem(BACKUP, now.date + ' ' + now.time); } catch (e) {}
-      checkBackup();
       notice('已存備份檔', '共 ' + list.length + ' 筆。iPad 會存到「檔案」App 的「下載項目」，建議放在 iCloud 雲碟；換裝置或資料不見時，在「備份／舊紀錄」選這個檔案匯入。');
     });
-  }
-  function backupLine(box) {
-    var last = lastBackup();
-    Store.since(last, function (err, r) {
-      if (err) return;
-      box.textContent = (last ? '上次備份 ' + last.slice(0, 16) : '還沒存過備份檔') + (r.count ? '，之後有 ' + r.count + ' 筆未備份' : '，紀錄都已備份');
-      box.className = 'backup-line' + (r.old ? ' due' : '');
-    });
-  }
-  function checkBackup() {
-    Store.since(lastBackup(), function (err, r) { $('backup-due').hidden = !!err || !r.old; });
   }
   function runImport(list) {
     Store.importAll(list, function (err, r) {
       if (err) { notice('匯入失敗', '紀錄沒有寫入，請確認儲存空間後再試。'); return; }
       view = { date: '', search: '', limit: PAGE };
-      checkBackup();
       notice('匯入完成', '新增 ' + r.added + ' 筆，略過已有的 ' + r.skipped + ' 筆。');
     });
   }
@@ -743,11 +727,6 @@
     window.addEventListener('resize', fit);
     window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
     $('history-open').addEventListener('click', function () { history(true); });
-    $('backup-due').addEventListener('click', saveBackup);
-    checkBackup();
-    // 平板可能整晚開著，回到前景與每半小時再查一次
-    setInterval(checkBackup, 30 * 60000);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) checkBackup(); });
     $('cash').addEventListener('click', cashDialog);
     $('checkout').addEventListener('click', checkout);
     QUICK.forEach(function (n) { add($('quick'), btn('收 $' + n, '', function () { quickPay(n); })); });

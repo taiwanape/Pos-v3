@@ -384,34 +384,20 @@ test('行動支付分開統計、待出餐叫號、售完與改價', async () =>
   await ctx.close();
 });
 
-test('隔天還沒備份就在上方提醒，存備份後消失', async () => {
+test('上方不再出現備份提醒', async () => {
   const { ctx, page } = await open(1180, 820);
-  assert(await page.locator('#backup-due').isHidden());
-  await card(page, 18).tap();
-  await page.locator('#checkout').tap();
-  await page.waitForSelector('.ticket');
-  await press(page, '完成');
-  await page.reload(); await page.waitForSelector('html[data-ready]');
-  assert(await page.locator('#backup-due').isHidden(), '今天的單不提醒');
   await page.evaluate(() => new Promise(r => {
     const now = Store.now;
     Store.now = () => ({ date: '2020-01-01', time: '10:00:00' });
     Store.create(Store.newUid(), { items: [{ id: 18, name: '茶葉蛋', egg: false, qty: 1, unit: 15 }], dining: '外帶', total: 15, cash: 15 }, () => { Store.now = now; r(); });
   }));
   await page.reload(); await page.waitForSelector('html[data-ready]');
-  await page.waitForSelector('#backup-due:not([hidden])');
-  await page.locator('#history-open').tap();
-  await page.waitForSelector('.backup-line.due');
-  assert.match(await text(page, '.backup-line'), /還沒存過備份檔，之後有 2 筆未備份/);
-  await press(page, '關閉');
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#backup-due').tap()]);
-  const saved = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
-  assert.equal(saved.orders.length, 2);
-  await page.waitForSelector('text=已存備份檔');
-  await page.waitForSelector('#backup-due', { state: 'hidden' });
-  await page.reload(); await page.waitForSelector('html[data-ready]');
   await page.waitForTimeout(300);
-  assert(await page.locator('#backup-due').isHidden());
+  assert.equal(await page.locator('#backup-due').count(), 0);
+  assert.doesNotMatch(await text(page, '#top'), /備份/);
+  await page.locator('#history-open').tap();
+  await page.waitForSelector('.dialog .today');
+  assert.equal(await page.locator('.backup-line').count(), 0);
   await ctx.close();
 });
 
