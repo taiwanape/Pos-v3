@@ -334,6 +334,9 @@ test('行動支付分開統計、待出餐叫號、售完與改價', async () =>
   await page.waitForFunction(() => document.querySelectorAll('.pick.done').length === 1);
   assert.equal(await text(page, '#pickup-open'), '待出餐 1');
   await page.screenshot({ path: `${shots}/${name}-pickup.png` });
+  // 已出餐的也看得到品項，可以直接修改
+  assert.match(await text(page, '.pick.done .pick-items'), /×1.*\$\d+/);
+  assert.equal(await page.locator('.pick.done').getByRole('button', { name: '修改' }).count(), 1);
   await press(page, '退回');
   await page.waitForFunction(() => document.querySelectorAll('.pick:not(.done)').length === 2);
   await page.locator('.pick').nth(1).getByRole('button', { name: '出餐完成' }).tap();

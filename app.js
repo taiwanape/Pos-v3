@@ -538,6 +538,7 @@
   function call(o) {
     if (!Voice.say(o.queue + '號，請取餐')) notice('沒有語音', '這台裝置的瀏覽器不支援朗讀，請直接喊號。');
   }
+  function items(o) { return o.items.map(function (it) { return label(it) + '×' + it.qty; }).join('、') + '　$' + o.total; }
   function pickup() {
     var d = dialog('出餐與叫號', true), box = el('div');
     add(d.body, box);
@@ -559,16 +560,17 @@
           var row = el('div', 'pick');
           row.setAttribute('data-uid', o.uid);
           add(row, add(el('div', 'pick-main'), add(el('div', 'pick-top'), el('b', '', pad(o.queue)), document.createTextNode(o.dining + '　' + o.time.slice(0, 5))),
-            el('div', 'pick-items', o.items.map(function (it) { return label(it) + '×' + it.qty; }).join('、'))),
-            btn('叫號', 'call', function () { call(o); }), btn('出餐完成', 'primary', function () { serve(o, true); }));
+            el('div', 'pick-items', items(o))),
+            btn('修改', 'fix', function () { requestEdit(o); }), btn('叫號', 'call', function () { call(o); }), btn('出餐完成', 'primary', function () { serve(o, true); }));
           add(box, row);
         });
         if (done.length) {
           add(box, el('h3', 'sub', '剛出餐'));
           done.forEach(function (o) {
             var row = el('div', 'pick done');
-            add(row, add(el('div', 'pick-main'), add(el('div', 'pick-top'), el('b', '', pad(o.queue)), document.createTextNode(o.dining + '　出餐 ' + o.served.slice(0, 5)))),
-              btn('再叫一次', 'call', function () { call(o); }), btn('退回', '', function () { serve(o, false); }));
+            add(row, add(el('div', 'pick-main'), add(el('div', 'pick-top'), el('b', '', pad(o.queue)), document.createTextNode(o.dining + '　出餐 ' + o.served.slice(0, 5))),
+              el('div', 'pick-items', items(o))),
+              btn('修改', 'fix', function () { requestEdit(o); }), btn('再叫一次', 'call', function () { call(o); }), btn('退回', '', function () { serve(o, false); }));
             add(box, row);
           });
         }

@@ -184,6 +184,8 @@ h3.sub { margin: 10px 0 2px; font-size: 17px; color: #214b3b; }
 .pick button { margin-left: 6px; min-height: 52px; white-space: nowrap; }
 .pick .call { background: #fff3c4; border-color: #e3c25a; color: #3d2f00; font-weight: 700; }
 .pick.done .pick-top b { font-size: 22px; color: #59615a; }
+.pick.done .pick-items { color: #59615a; font-size: 16px; }
+.pick .fix { padding: 0 14px; }
 .set { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 4px 0; border-bottom: 1px solid #eeeadd; }
 .set-name { -webkit-flex: 1; flex: 1; min-width: 0; font-size: 17px; }
 .set .step { width: 52px; padding: 0; font-weight: 700; }
@@ -217,6 +219,7 @@ h3.sub { margin: 10px 0 2px; font-size: 17px; color: #214b3b; }
   #filters button { font-size: 15px; }
   #total { font-size: 42px; } #sum { font-size: 20px; } #pay { padding: 4px 6px 6px; } #cash { font-size: 16px; } .line-name b { font-size: 19px; } .line-name i { font-size: 17px; } .line .num { width: 34px; font-size: 22px; } .line .step { width: 44px; min-height: 44px; } #checkout { font-size: 26px; letter-spacing: 3px; } .money b { font-size: 26px; } .money .change b { font-size: 34px; line-height: 38px; }
   .hist .open em { float: right; }
+  .pick { -webkit-flex-wrap: wrap; flex-wrap: wrap; } .pick-main { width: 100%; -webkit-flex: none; flex: none; padding-bottom: 4px; } .pick button { -webkit-flex: 1; flex: 1; margin: 0 3px; }
   .pick-top b { font-size: 26px; } .pick button { padding: 0 8px; } .set .step { width: 44px; } .set-price { width: 54px; } .set .sold { width: 70px; }
 }
 @media (max-width: 480px) { .sec-head { width: 6px; font-size: 0; padding: 0; margin: 2px 1px; } #top h1 { line-height: 1.15; } #top .phone { display: block; margin-left: 0; font-size: 13px; } #qty-keys div { width: 20%; } #qty-caption { font-size: 14px; padding-bottom: 0; } #sum > span { display: none; } #total { font-size: 34px; } #pay { margin-top: 4px; padding: 3px 5px; border-width: 1px; } #cash { min-height: 48px; } #checkout { min-height: 50px; font-size: 22px; } }
