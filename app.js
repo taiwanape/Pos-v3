@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var EGG = 10, DRAFT = 'wujie_v3_draft', BACKUP = 'wujie_v3_backup', SETTINGS = 'wujie_v3_menu', PAGE = 100, QUICK = [100, 500, 1000];
+  var EGG = 10, DRAFT = 'wujie_v3_draft', SETTINGS = 'wujie_v3_menu', PAGE = 100, QUICK = [100, 500, 1000];
   var PHONE = '03-9505237', PAYS = ['LINE Pay', '街口支付', '台灣Pay', '轉帳'];
   // 分區與順序；[大, 小] 兩個編號合成一張卡
   var SECTIONS = [['煎類', [1, 2, 3, 4], 'two'], ['麵線・羹', [[5, 6], [20, 21], [9, 10]]], ['麵', [[19, 13], 11, 12]], ['湯', [14, 15, 16]], ['小吃', [7, 8, 17, 18], 'four']];
@@ -49,6 +49,9 @@
       var s = JSON.parse(localStorage.getItem(SETTINGS));
       if (s && s.prices && s.out) settings = s;
     } catch (e) {}
+    // 前幾天的售完記號已經失效，順手清掉
+    var today = Store.now().date;
+    Object.keys(settings.out).forEach(function (id) { if (settings.out[id] !== today) delete settings.out[id]; });
     menu.forEach(function (m) {
       m.base = m.price;
       var p = settings.prices[m.id];
@@ -177,12 +180,13 @@
     b.className = 'scroll' + (up ? ' up' : '') + (down ? ' down' : '');
   }
   // 營業中螢幕不要自己變暗鎖住（iPadOS 16.4 以上支援）
-  var lock = null;
+  var lock = null, asking = false;
   function awake() {
     try {
-      if (lock || document.hidden || !navigator.wakeLock) return;
-      navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }, function () {});
-    } catch (e) {}
+      if (lock || asking || document.hidden || !navigator.wakeLock) return;
+      asking = true;
+      navigator.wakeLock.request('screen').then(function (l) { asking = false; lock = l; l.addEventListener('release', function () { lock = null; }); }, function () { asking = false; });
+    } catch (e) { asking = false; }
   }
   function reveal() {
     var box = $('lines'), row = box.children[selected];
@@ -200,13 +204,20 @@
   // 每按一次切換一份，與原版、Godot 版相同
   function toggleEgg(i) {
     var line = cart[i], egg = !line.egg, unit = line.unit + (egg ? EGG : -EGG);
-    line.qty--;
-    if (line.qty < 1) cart.splice(i, 1);
     for (var k = 0; k < cart.length; k++) {
-      if (cart[k].id === line.id && cart[k].egg === egg && cart[k].unit === unit) { cart[k].qty++; select(k); return; }
+      if (k !== i && cart[k].id === line.id && cart[k].egg === egg && cart[k].unit === unit) {
+        cart[k].qty++;
+        line.qty--;
+        if (line.qty < 1) { cart.splice(i, 1); if (k > i) k--; }
+        select(k);
+        return;
+      }
     }
-    cart.push({ id: line.id, name: line.name, egg: egg, qty: 1, unit: unit });
-    select(cart.length - 1);
+    // 沒有可合併的那一行：留在原位，不跳到清單最下面
+    if (line.qty === 1) { line.egg = egg; line.unit = unit; select(i); return; }
+    line.qty--;
+    cart.splice(i + 1, 0, { id: line.id, name: line.name, egg: egg, qty: 1, unit: unit });
+    select(i + 1);
   }
   function reset() { cart = []; selected = -1; dining = '外帶'; cash = ''; pay = '現金'; editing = null; pendingUid = ''; render(); }
 
@@ -551,7 +562,7 @@
       Store.list(Store.now().date, function (err, list) {
         empty(box);
         if (err) { add(box, el('div', 'empty', '讀不到訂單，請重新整理頁面。')); return; }
-        var wait = list.filter(waiting).reverse(), done = list.filter(function (o) { return o.served && !o.voided && o.source === 'v3'; }).slice(0, 8);
+        var wait = list.filter(waiting).reverse(), done = list.filter(function (o) { return o.served && !o.voided && o.source === 'v3'; }).sort(function (a, b) { return a.served < b.served ? 1 : a.served > b.served ? -1 : 0; }).slice(0, 8);
         add(box, el('h3', 'sub', '待出餐 ' + wait.length + ' 筆'));
         if (!wait.length) add(box, el('div', 'empty', '目前沒有待出餐的訂單。'));
         wait.forEach(function (o) {
@@ -662,7 +673,6 @@
       if (err || !list.length) { notice('沒有備份', err ? '讀不到紀錄，請重新整理頁面。' : '目前沒有購買紀錄。'); return; }
       var now = Store.now();
       download('五結點餐備份-' + now.date + '.json', JSON.stringify({ app: 'wujie-pos-v3', version: 1, orders: list }), 'application/json');
-      try { localStorage.setItem(BACKUP, now.date + ' ' + now.time); } catch (e) {}
       notice('已存備份檔', '共 ' + list.length + ' 筆。iPad 會存到「檔案」App 的「下載項目」，建議放在 iCloud 雲碟；換裝置或資料不見時，在「備份／舊紀錄」選這個檔案匯入。');
     });
   }

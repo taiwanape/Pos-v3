@@ -79,7 +79,7 @@ test('快選份數、加蛋、現金、結帳 001→002、列印、重整後查�
   await card(page, 2).tap(); await key(page, 3).tap();
   await page.locator('.line').nth(0).locator('.line-name').tap(); await key(page, 2).tap();
   await page.locator('.line').nth(0).locator('.egg').tap();
-  assert.deepEqual(await page.$$eval('.line', l => l.map(x => x.querySelector('b').textContent + x.querySelector('.num').textContent)), ['綜合煎1', '蚵仔煎3', '綜合煎＋蛋1']);
+  assert.deepEqual(await page.$$eval('.line', l => l.map(x => x.querySelector('b').textContent + x.querySelector('.num').textContent)), ['綜合煎1', '綜合煎＋蛋1', '蚵仔煎3']);
   await key(page, 10).tap();
   assert.equal(await text(page, '#total'), '$1260');
   await page.screenshot({ path: `${shots}/${name}-landscape.png` });
@@ -120,7 +120,7 @@ test('快選份數、加蛋、現金、結帳 001→002、列印、重整後查�
   await press(page, '修改訂單');
   await page.waitForSelector('#order-head.editing');
   assert.equal(await text(page, '#order-title'), '修改 001 號');
-  await page.locator('.line').nth(1).locator('.line-name').tap(); await key(page, 1).tap();
+  await page.locator('.line').nth(2).locator('.line-name').tap(); await key(page, 1).tap();
   await page.reload();
   await page.waitForSelector('html[data-ready]');
   assert.equal(await text(page, '#order-title'), '修改 001 號');
