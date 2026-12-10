@@ -9,7 +9,7 @@
   var menu = [], byId = {}, cards = {}, qtyKeys = [];
   // cart line: {id, name, egg, qty, unit}；id 為 0 表示舊訂單裡菜單已沒有的品項，原樣保留
   var cart = [], selected = -1, dining = '外帶', cash = '', pay = '現金', editing = null, saving = false, pendingUid = '';
-  var settings = { prices: {}, out: {} };
+  var settings = { prices: {}, out: {}, was: {} };
 
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, text) {
@@ -52,17 +52,23 @@
     // 前幾天的售完記號已經失效，順手清掉
     var today = Store.now().date;
     Object.keys(settings.out).forEach(function (id) { if (settings.out[id] !== today) delete settings.out[id]; });
+    if (!settings.was) settings.was = {};
+    var stale = false;
     menu.forEach(function (m) {
       m.base = m.price;
-      var p = settings.prices[m.id];
-      if (p > 0) m.price = p;
+      var p = settings.prices[m.id], was = settings.was[m.id];
+      // 菜單的原價後來改過：這台之前的手動改價就不再套用
+      if (p > 0 && was !== undefined && was !== m.base) { delete settings.prices[m.id]; delete settings.was[m.id]; stale = true; }
+      else if (p > 0) { m.price = p; if (was === undefined) { settings.was[m.id] = m.base; stale = true; } }
     });
+    if (stale) saveSettings();
   }
   function saveSettings() { try { localStorage.setItem(SETTINGS, JSON.stringify(settings)); } catch (e) {} }
   function soldOut(id) { return settings.out[id] === Store.now().date; }
   function setPrice(m, price) {
     m.price = Math.max(5, Math.min(9995, price));
-    if (m.price === m.base) delete settings.prices[m.id]; else settings.prices[m.id] = m.price;
+    if (m.price === m.base) { delete settings.prices[m.id]; delete settings.was[m.id]; }
+    else { settings.prices[m.id] = m.price; settings.was[m.id] = m.base; }
     saveSettings();
     paintMenu();
   }
@@ -180,12 +186,12 @@
     b.className = 'scroll' + (up ? ' up' : '') + (down ? ' down' : '');
   }
   // 營業中螢幕不要自己變暗鎖住（iPadOS 16.4 以上支援）
-  var lock = null, asking = false;
+  var lock = null, asking = false, everLocked = false;
   function awake() {
     try {
       if (lock || asking || document.hidden || !navigator.wakeLock) return;
       asking = true;
-      navigator.wakeLock.request('screen').then(function (l) { asking = false; lock = l; l.addEventListener('release', function () { lock = null; }); }, function () { asking = false; });
+      navigator.wakeLock.request('screen').then(function (l) { asking = false; lock = l; everLocked = true; l.addEventListener('release', function () { lock = null; }); }, function () { asking = false; });
     } catch (e) { asking = false; }
   }
   function reveal() {
@@ -221,6 +227,14 @@
   }
   function reset() { cart = []; selected = -1; dining = '外帶'; cash = ''; pay = '現金'; editing = null; pendingUid = ''; render(); }
 
+  // 快速收現：合計超過 100 時，第一顆改成「往上湊整百」，例如 $245 → 收 $300
+  var quickNow = QUICK.slice();
+  function quickAmounts(sum) {
+    var a = QUICK.slice(), up = Math.ceil(sum / 100) * 100;
+    if (sum > 100 && a.indexOf(up) < 0) a[0] = up;
+    return a;
+  }
+
   /* ---------- 訂單畫面 ---------- */
   function render() {
     var box = $('lines'), keep = box.scrollTop, sum = total(), counts = {};
@@ -248,7 +262,7 @@
     $('order-count').hidden = !pieces;
     shade();
     var current = cart[selected];
-    $('qty-caption').textContent = current ? '份數：' + label(current) : '先點餐點，再按份數';
+    $('qty-caption').textContent = current ? '份數：' + label(current) + ' ×' + current.qty : '先點餐點，再按份數';
     qtyKeys.forEach(function (b, i) {
       b.disabled = !current;
       b.className = current && current.qty === i + 1 ? 'on' : '';
@@ -262,6 +276,7 @@
     $('total').textContent = '$' + sum;
     $('order-title').textContent = editing ? '修改 ' + pad(editing.queue) + ' 號' : '本筆訂單';
     $('order-head').className = editing ? 'editing' : '';
+    $('order-side').className = editing ? 'editing' : '';
     $('clear').textContent = editing ? '取消修改' : '清空';
     $('clear').disabled = !cart.length && !editing;
     var d = $('dining').children;
@@ -274,13 +289,18 @@
     empty(c);
     if (pay !== '現金') add(c, document.createTextNode(pay), el('br'), document.createTextNode('免找零'));
     else if (cash === '') c.textContent = '輸入現金';
+    else if (owes() !== null) add(c, document.createTextNode('已收 $' + editing.paid), el('br'), document.createTextNode(owes() > 0 ? '補收 $' + owes() : owes() < 0 ? '退還 $' + -owes() : '不用補'));
     else {
       var diff = +cash - sum;
       add(c, document.createTextNode('收現 $' + cash), el('br'), document.createTextNode(diff >= 0 ? '找零 $' + diff : '尚差 $' + -diff));
     }
     $('checkout').disabled = !cart.length || saving;
     var q = $('quick').children;
-    for (i = 0; i < q.length; i++) q[i].disabled = !cart.length || saving || (i < QUICK.length && QUICK[i] < sum);
+    quickNow = quickAmounts(sum);
+    for (i = 0; i < q.length; i++) {
+      if (i < quickNow.length) q[i].textContent = '收 $' + quickNow[i];
+      q[i].disabled = !cart.length || saving || (i < quickNow.length && quickNow[i] < sum);
+    }
     $('checkout').textContent = editing ? '儲存修改' : '結帳';
     saveDraft();
   }
@@ -314,10 +334,11 @@
     add(d.body, el('p', 'note', text));
     add(d.foot, add(el('div', 'row'), btn('確定', 'primary', close)));
   }
-  function confirm(title, text, yes, fn) {
+  // back：按「返回」時回到原本那個視窗，而不是整個關掉
+  function confirm(title, text, yes, fn, back) {
     var d = dialog(title);
     if (text) add(d.body, el('p', 'note', text));
-    add(d.foot, add(el('div', 'row'), btn('返回', '', close), btn(yes, 'primary', function () { close(); fn(); })));
+    add(d.foot, add(el('div', 'row'), btn('返回', '', back || close), btn(yes, 'primary', function () { close(); fn(); })));
   }
   function storageError() {
     notice('訂單沒有儲存', '瀏覽器無法寫入紀錄，餐點仍保留在明細中。請確認不是無痕視窗、裝置還有儲存空間，再按一次結帳。');
@@ -327,7 +348,7 @@
   function cashDialog() {
     var d = dialog('輸入現金'), money = el('div', 'money'), vals = [], ways = el('div', 'row pay-ways');
     ['現金'].concat(PAYS).forEach(function (w) {
-      var b = btn(w, '', function () { pay = w; if (w !== '現金') cash = ''; show(); });
+      var b = btn(w, '', function () { pay = w; if (w !== '現金') cash = ''; touched(); show(); });
       b.setAttribute('data-pay', w);
       add(ways, b);
     });
@@ -337,22 +358,31 @@
       add(money, add(cell, name, b));
     });
     function show() {
-      var t = total(), paid = cash === '' || pay !== '現金' ? t : +cash, diff = paid - t;
+      var t = total(), paid = cash === '' || pay !== '現金' ? t : +cash, diff = paid - t, due = owes();
       for (var w = 0; w < ways.children.length; w++) ways.children[w].className = ways.children[w].getAttribute('data-pay') === pay ? 'on' : '';
       vals[0].b.textContent = '$' + t;
       vals[1].name.textContent = pay === '現金' ? '收現' : '付款';
       vals[1].b.textContent = pay !== '現金' ? pay : cash === '' ? '—' : '$' + cash;
       vals[2].name.textContent = diff >= 0 ? '找零' : '尚差';
       vals[2].b.textContent = '$' + Math.abs(diff);
+      // 修改舊單、還沒重新輸入現金：跟訂單區一樣顯示已收與補收／退還
+      if (due !== null) {
+        vals[1].name.textContent = '已收';
+        vals[1].b.textContent = '$' + editing.paid;
+        vals[2].name.textContent = due >= 0 ? '補收' : '退還';
+        vals[2].b.textContent = '$' + Math.abs(due);
+      }
       render();
     }
     var quick = el('div', 'row');
-    add(quick, btn('剛好', '', function () { pay = '現金'; cash = String(total()); show(); }));
-    [100, 500, 1000].forEach(function (n) { add(quick, btn('$' + n, '', function () { pay = '現金'; cash = String(n); show(); })); });
+    function touched() { if (editing) editing.cashSet = true; }
+    add(quick, btn('剛好', '', function () { pay = '現金'; cash = String(total()); touched(); show(); }));
+    [100, 500, 1000].forEach(function (n) { add(quick, btn('$' + n, '', function () { pay = '現金'; cash = String(n); touched(); show(); })); });
     var keys = el('div', 'pad');
     ['1', '2', '3', '4', '5', '6', '7', '8', '9', '清除', '0', '⌫'].forEach(function (k) {
       add(keys, add(el('div'), btn(k, '', function () {
         pay = '現金';
+        touched();
         if (k === '清除') cash = '';
         else if (k === '⌫') cash = cash.slice(0, -1);
         else if (cash.length < 6) cash = String(+(cash + k));
@@ -362,15 +392,23 @@
     add(d.body, ways, money, quick, keys);
     var go = btn(editing ? '儲存修改' : '結帳', 'primary', function () { close(); checkout(); });
     go.disabled = !cart.length;
-    add(d.foot, add(el('div', 'row'), btn('完成', '', close), go));
+    add(d.foot, add(el('div', 'row'), btn('返回', '', close), go));
     show();
   }
 
   function checkout() {
     if (!cart.length || saving) return;
     var sum = total(), paid = cash === '' || pay !== '現金' ? sum : +cash;
+    // 修改舊單時加了餐點：沒有重新輸入現金就當作補收到剛好，不擋下來
+    if (owes() !== null) paid = owes() === 0 ? Math.max(paid, sum) : sum;
+    else if (paid < sum && editing && !editing.cashSet) paid = sum;
     if (paid < sum) { notice('現金不足', '尚差 $' + (sum - paid) + '，請確認收現金額。'); return; }
     var body = { items: JSON.parse(JSON.stringify(cart)), dining: dining, total: sum, cash: paid, pay: pay };
+    if (editing && editing.was) {
+      var now = {};
+      cart.forEach(function (l) { now[lineKey(l)] = (now[lineKey(l)] || 0) + l.qty; });
+      Object.keys(now).forEach(function (k) { if (now[k] > (editing.was[k] || 0)) body.unserve = true; });
+    }
     saving = true;
     if (!editing && !pendingUid) pendingUid = Store.newUid();
     render();
@@ -390,6 +428,7 @@
     if (!cart.length || saving || n < total()) return;
     pay = '現金';
     cash = String(n);
+    if (editing) editing.cashSet = true;
     checkout();
   }
   // LINE Pay、街口等：選了就直接結帳，金額＝合計
@@ -403,6 +442,12 @@
     add(d.foot, add(el('div', 'row'), btn('返回', '', close)));
   }
   function payOf(o) { return o.pay || '現金'; }
+  // 修改舊單、還沒重新輸入現金時：以原本實收的金額（原合計）算要補收或退還多少；其他情況回傳 null
+  function owes() {
+    if (!editing || editing.cashSet || pay !== '現金' || typeof editing.paid !== 'number') return null;
+    return total() - editing.paid;
+  }
+  function lineKey(l) { return l.id + '|' + l.name + '|' + (l.egg ? 1 : 0); }
 
   function itemRows(order) {
     var rows = el('div', 'rows');
@@ -423,13 +468,14 @@
     });
     add(d.foot, money);
     var tools = el('div', 'row'), row = el('div', 'row');
+    function again() { receipt(order, title, fromHistory); }
     if (off) add(tools, btn('恢復訂單', '', function () { setVoid(order, false, fromHistory); }));
-    else add(tools, btn('修改訂單', '', function () { requestEdit(order); }), btn('作廢', 'danger', function () { setVoid(order, true, fromHistory); }), btn('列印收據', '', function () { print(order); }));
+    else add(tools, btn('修改訂單', '', function () { requestEdit(order, again); }), btn('作廢', 'danger', function () { setVoid(order, true, fromHistory, again); }), btn('列印收據', '', function () { print(order); }));
     if (fromHistory) add(row, btn('回紀錄', '', function () { history(); }));
     add(row, btn('完成', 'primary', close));
     add(d.foot, tools, row);
   }
-  function setVoid(order, on, fromHistory) {
+  function setVoid(order, on, fromHistory, back) {
     function go() {
       Store.setVoid(order.uid, on, function (err, fresh) {
         if (err || !fresh) { notice('沒有儲存', '請重新整理頁面後再試。'); return; }
@@ -438,7 +484,7 @@
         receipt(fresh, on ? '已作廢' : '已恢復', fromHistory);
       });
     }
-    if (on) confirm('作廢 ' + pad(order.queue) + ' 號？', '這筆不再算進營收與銷售統計，取餐號也不會再給別人。之後可以在購買紀錄裡恢復。', '作廢這筆', go);
+    if (on) confirm('作廢 ' + pad(order.queue) + ' 號？', '這筆不再算進營收與銷售統計，取餐號也不會再給別人。之後可以在購買紀錄裡恢復。', '作廢這筆', go, back);
     else go();
   }
   function print(order) {
@@ -482,7 +528,7 @@
         add(open, el('b', '', pad(o.queue) + ' 號'), document.createTextNode(o.voided ? '已作廢' : o.dining + (o.pay ? '・' + o.pay : '')), el('em', '', '$' + o.total),
           el('small', '', (view.date ? '' : o.date + ' ') + o.time + '　' + o.items.map(function (it) { return label(it) + '×' + it.qty; }).join('、')));
         add(list, add(row, open));
-        if (!o.voided) add(row, btn('修改', 'fix', function () { requestEdit(o); }));
+        if (!o.voided) add(row, btn('修改', 'fix', function () { requestEdit(o, function () { history(); }); }));
       });
       if (hits.length > view.limit) add(list, btn('顯示更多', '', function () { view.limit += PAGE; draw(); }));
     }
@@ -529,7 +575,7 @@
     }
     draw();
     add(d.foot, add(el('div', 'row'),
-      btn('恢復原價', '', function () { confirm('全部恢復原價？', '', '恢復原價', function () { menu.forEach(function (m) { m.price = m.base; }); settings.prices = {}; saveSettings(); paintMenu(); settingsDialog(); }); }),
+      btn('恢復原價', '', function () { confirm('全部恢復原價？', '', '恢復原價', function () { menu.forEach(function (m) { m.price = m.base; }); settings.prices = {}; settings.was = {}; saveSettings(); paintMenu(); settingsDialog(); }, settingsDialog); }),
       btn('全部供應', '', function () { settings.out = {}; saveSettings(); paintMenu(); draw(); }),
       btn('完成', 'primary', close)));
   }
@@ -546,6 +592,12 @@
   }
   function call(o) {
     if (!Voice.say(o.queue + '號，請取餐')) notice('沒有語音', '這台裝置的瀏覽器不支援朗讀，請直接喊號。');
+  }
+  // 等了幾分鐘；超過 SLOW 分變黃、超過 LATE 分變紅
+  var SLOW = 8, LATE = 15;
+  function waited(time) {
+    var n = Store.now().time;
+    return (+n.slice(0, 2) * 60 + +n.slice(3, 5)) - (+time.slice(0, 2) * 60 + +time.slice(3, 5));
   }
   function items(o) { return o.items.map(function (it) { return label(it) + '×' + it.qty; }).join('、') + '　$' + o.total; }
   function pickup() {
@@ -566,11 +618,11 @@
         add(box, el('h3', 'sub', '待出餐 ' + wait.length + ' 筆'));
         if (!wait.length) add(box, el('div', 'empty', '目前沒有待出餐的訂單。'));
         wait.forEach(function (o) {
-          var row = el('div', 'pick');
+          var m = waited(o.requeued || o.time), row = el('div', 'pick' + (m >= LATE ? ' late' : m >= SLOW ? ' slow' : ''));
           row.setAttribute('data-uid', o.uid);
-          add(row, add(el('div', 'pick-main'), add(el('div', 'pick-top'), el('b', '', pad(o.queue)), document.createTextNode(o.dining + '　' + o.time.slice(0, 5))),
+          add(row, add(el('div', 'pick-main'), add(el('div', 'pick-top'), el('b', '', pad(o.queue)), document.createTextNode(o.dining + '　' + o.time.slice(0, 5)), el('span', 'pick-wait', m > 0 ? '等 ' + m + ' 分' : '剛點')),
             el('div', 'pick-items', items(o))),
-            btn('修改', 'fix', function () { requestEdit(o); }), btn('叫號', 'call', function () { call(o); }), btn('出餐完成', 'primary', function () { serve(o, true); }));
+            btn('修改', 'fix', function () { requestEdit(o, pickup); }), btn('叫號', 'call', function () { call(o); }), btn('出餐完成', 'primary', function () { serve(o, true); }));
           add(box, row);
         });
         if (done.length) {
@@ -579,13 +631,15 @@
             var row = el('div', 'pick done');
             add(row, add(el('div', 'pick-main'), add(el('div', 'pick-top'), el('b', '', pad(o.queue)), document.createTextNode(o.dining + '　出餐 ' + o.served.slice(0, 5))),
               el('div', 'pick-items', items(o))),
-              btn('修改', 'fix', function () { requestEdit(o); }), btn('再叫一次', 'call', function () { call(o); }), btn('退回', '', function () { serve(o, false); }));
+              btn('修改', 'fix', function () { requestEdit(o, pickup); }), btn('再叫一次', 'call', function () { call(o); }), btn('退回', '', function () { serve(o, false); }));
             add(box, row);
           });
         }
       });
     }
     draw();
+    // 開著的時候每 30 秒更新等待分鐘數
+    var tick = setInterval(function () { if (document.body.contains(box)) draw(); else clearInterval(tick); }, 30000);
   }
   function option(value, text) { var o = el('option', '', text); o.value = value; return o; }
 
@@ -605,18 +659,37 @@
       ['現金'].concat(PAYS).forEach(function (w) {
         if (byPay[w] !== undefined) add(ways, add(el('div'), el('span', '', w), el('span', '', '$' + byPay[w])));
       });
-      add(d.body, el('h3', 'sub', '付款方式'), ways, el('h3', 'sub', '品項份數'), rows);
+      // 內用／外帶與各時段：看什麼時候最忙、外帶袋要備多少
+      var byDining = {}, byHour = {}, dine = el('div', 'rows'), hours = el('div', 'rows');
+      live(list).forEach(function (o) {
+        var h = /^\d\d:/.test(o.time || '') ? o.time.slice(0, 2) + ' 點' : '時間不明', a = byDining[o.dining] || (byDining[o.dining] = { n: 0, t: 0 }), b = byHour[h] || (byHour[h] = { n: 0, t: 0 });
+        a.n++; a.t += o.total; b.n++; b.t += o.total;
+      });
+      ['外帶', '內用'].forEach(function (k) {
+        if (byDining[k]) add(dine, add(el('div'), el('span', '', k), el('span', '', byDining[k].n + ' 筆'), el('span', '', '$' + byDining[k].t)));
+      });
+      Object.keys(byHour).sort().forEach(function (h) {
+        add(hours, add(el('div'), el('span', '', h), el('span', '', byHour[h].n + ' 筆'), el('span', '', '$' + byHour[h].t)));
+      });
+      add(d.body, el('h3', 'sub', '付款方式'), ways, el('h3', 'sub', '內用／外帶'), dine, el('h3', 'sub', '各時段'), hours, el('h3', 'sub', '品項份數'), rows);
       add(d.foot, add(el('div', 'row'), btn('回紀錄', '', function () { history(); }), btn('完成', 'primary', close)));
     });
   }
 
-  function requestEdit(order) {
+  function requestEdit(order, back) {
     // 以資料庫目前內容為準
     Store.get(order.uid, function (err, fresh) {
       if (err || !fresh) { notice('讀取失敗', '找不到這筆訂單，請重新整理頁面。'); return; }
       if (fresh.voided) { notice('已作廢', pad(fresh.queue) + ' 號已作廢。要修改請先在明細裡按「恢復訂單」。'); return; }
-      if (cart.length || editing) confirm('載入 ' + pad(fresh.queue) + ' 號？', '目前還沒結帳的明細會被取代。', '載入這筆', function () { edit(fresh); });
-      else { close(); edit(fresh); }
+      var lines = 0;
+      fresh.items.forEach(function (it) { lines += it.unit * it.qty; });
+      function load() {
+        if (cart.length || editing) confirm('載入 ' + pad(fresh.queue) + ' 號？', '目前還沒結帳的明細會被取代。', '載入這筆', function () { edit(fresh); }, back);
+        else { close(); edit(fresh); }
+      }
+      // 舊版匯入的單沒有記單價，是用現在的價錢估的
+      if (lines !== fresh.total) confirm('這筆是舊紀錄', '品項單價是估算的。修改並儲存後，合計會從 $' + fresh.total + ' 重新算成 $' + lines + '（再加上你改動的部分）。', '照樣修改', load, back);
+      else load();
     });
   }
   function edit(order) {
@@ -626,7 +699,8 @@
     cash = String(order.cash);
     pay = payOf(order);
     if (pay !== '現金') cash = '';
-    editing = { uid: order.uid, queue: order.queue };
+    editing = { uid: order.uid, queue: order.queue, cashSet: false, was: {}, paid: pay === '現金' ? order.total : null };
+    order.items.forEach(function (it) { editing.was[lineKey(it)] = (editing.was[lineKey(it)] || 0) + it.qty; });
     pendingUid = '';
     render();
   }
@@ -664,6 +738,23 @@
       reader.readAsText(file.files[0]);
     });
     add(d.body, file);
+    // 只是狀態說明，不會主動跳提醒
+    var info = el('p', 'note small', ''), parts = { v: '', keep: '', wake: '' };
+    function paint() { info.textContent = [parts.v, parts.keep, parts.wake].filter(function (x) { return x; }).join('　｜　'); }
+    parts.wake = everLocked ? '螢幕常亮：已開啟' : navigator.wakeLock ? '' : '這台無法自動保持螢幕開啟，請到 設定＞螢幕顯示與亮度＞自動鎖定 選「永不」';
+    try {
+      if (window.caches && caches.keys) caches.keys().then(function (keys) {
+        var top = 0;
+        keys.forEach(function (k) { if (k.indexOf('wujie-v3-') === 0) top = Math.max(top, +k.slice(9) || 0); });
+        if (top) { parts.v = '版本 ' + top; paint(); }
+      }, function () {});
+      if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then(function (on) {
+        parts.keep = on ? '紀錄保護：已開啟' : '紀錄保護：未開啟（超過一週沒開這個網頁，Safari 可能清掉紀錄）';
+        paint();
+      }, function () {});
+    } catch (e) {}
+    paint();
+    add(d.body, info);
     add(d.foot, add(el('div', 'row'), btn('回紀錄', '', function () { history(); }), btn('存備份檔', '', saveBackup)));
   }
 
@@ -739,8 +830,9 @@
     $('history-open').addEventListener('click', function () { history(true); });
     $('cash').addEventListener('click', cashDialog);
     $('checkout').addEventListener('click', checkout);
-    QUICK.forEach(function (n) { add($('quick'), btn('收 $' + n, '', function () { quickPay(n); })); });
+    QUICK.forEach(function (n, k) { add($('quick'), btn('收 $' + n, '', function () { quickPay(quickNow[k]); })); });
     add($('quick'), btn('行動支付', 'mobile-pay', payDialog));
+    render();
     $('clear').addEventListener('click', function () {
       if (editing) confirm('取消修改？', '原訂單會維持不變。', '取消修改', reset);
       else confirm('清空目前明細？', '', '清空', reset);

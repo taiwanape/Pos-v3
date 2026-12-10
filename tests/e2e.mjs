@@ -86,7 +86,7 @@ test('快選份數、加蛋、現金、結帳 001→002、列印、重整後查�
   await page.locator('#dining button').nth(1).tap();
   await page.locator('#cash').tap();
   for (const k of ['1', '2', '0']) await press(page, k);
-  await press(page, '完成');
+  await press(page, '返回');
   await page.locator('#checkout').tap();
   assert.match(await text(page, '.dialog'), /現金不足[\s\S]*尚差 \$1140/);
   await press(page, '確定');
@@ -124,12 +124,15 @@ test('快選份數、加蛋、現金、結帳 001→002、列印、重整後查�
   await page.reload();
   await page.waitForSelector('html[data-ready]');
   assert.equal(await text(page, '#order-title'), '修改 001 號');
+  // 原本實收 $1260，改少後要退 $150；紀錄改成實收 $1110
+  assert.match(await text(page, '#cash'), /已收 \$1260\s*退還 \$150/);
   await page.locator('#checkout').tap();
   await page.waitForSelector('.ticket');
   assert.match(await text(page, '.dialog'), /已儲存修改[\s\S]*001 號[\s\S]*\$1110/);
   const all = await rows(page);
   assert.equal(all.length, 2);
-  assert.equal(all.find(o => o.queue === 1).change, 390);
+  assert.equal(all.find(o => o.queue === 1).cash, 1110);
+  assert.equal(all.find(o => o.queue === 1).change, 0);
   await press(page, '完成');
   await page.locator('#history-open').tap();
   await page.waitForSelector('.hist');
@@ -269,7 +272,7 @@ test('卡片直接加蛋、收整張鈔票一鍵結帳、作廢與恢復', async
   assert.deepEqual(await page.$$eval('.line', l => l.map(x => x.querySelector('b').textContent + x.querySelector('.num').textContent)), ['蚵仔煎＋蛋2', '蚵仔煎1']);
   assert.equal(await text(page, '#total'), '$245');
   const quick = page.locator('#quick button');
-  assert.deepEqual(await quick.evaluateAll(b => b.map(x => x.textContent + x.disabled)), ['收 $100true', '收 $500false', '收 $1000false', '行動支付false']);
+  assert.deepEqual(await quick.evaluateAll(b => b.map(x => x.textContent + x.disabled)), ['收 $300false', '收 $500false', '收 $1000false', '行動支付false']);
   await quick.nth(1).tap();
   await page.waitForSelector('.ticket');
   assert.match(await text(page, '.dialog'), /001 號[\s\S]*找零\s*\$255/);
@@ -398,6 +401,61 @@ test('上方不再出現備份提醒', async () => {
   await page.locator('#history-open').tap();
   await page.waitForSelector('.dialog .today');
   assert.equal(await page.locator('.backup-line').count(), 0);
+  await ctx.close();
+});
+
+test('修改已出餐的單：加餐點退回待出餐、補收不擋、返回回到原視窗、湊整百收現', async () => {
+  const { ctx, page } = await open(1180, 820);
+  await card(page, 18).tap();
+  await page.locator('#checkout').tap();
+  await page.waitForSelector('.ticket');
+  await press(page, '作廢');
+  await press(page, '返回');
+  await page.waitForSelector('.ticket');
+  assert.match(await text(page, '.dialog'), /結帳完成[\s\S]*001 號/);
+  await press(page, '完成');
+  await page.locator('#pickup-open').tap();
+  await page.waitForSelector('.pick');
+  assert.match(await text(page, '.pick-wait'), /剛點|等 \d+ 分/);
+  await press(page, '出餐完成');
+  await page.waitForSelector('.pick.done');
+  assert.equal(await text(page, '#pickup-open'), '出餐');
+  await page.locator('.pick.done').getByRole('button', { name: '修改' }).tap();
+  await page.waitForSelector('#order-side.editing');
+  await card(page, 17).tap();
+  assert.match(await text(page, '#cash'), /已收 \$15\s*補收 \$20/);
+  await page.locator('#checkout').tap();
+  await page.waitForSelector('.ticket');
+  assert.match(await text(page, '.dialog'), /已儲存修改[\s\S]*合計\s*\$35[\s\S]*收現\s*\$35/);
+  await press(page, '完成');
+  assert.equal(await text(page, '#pickup-open'), '待出餐 1');
+  assert.equal(await page.locator('#order-side.editing').count(), 0);
+  // 只改少、不加東西：維持已出餐
+  await page.locator('#pickup-open').tap();
+  await page.waitForSelector('.pick');
+  await press(page, '出餐完成');
+  await page.waitForSelector('.pick.done');
+  await page.locator('.pick.done').getByRole('button', { name: '修改' }).tap();
+  await page.waitForSelector('#order-side.editing');
+  await page.locator('.line').nth(1).getByRole('button', { name: /減一份/ }).tap();
+  await page.locator('#checkout').tap();
+  await page.waitForSelector('.ticket');
+  await press(page, '完成');
+  assert.equal(await text(page, '#pickup-open'), '出餐');
+  // 合計 $160：第一顆變成收 $200，找零 $40
+  await card(page, 1).tap(); await card(page, 2).tap();
+  assert.equal(await text(page, '#qty-caption'), '份數：蚵仔煎 ×1');
+  assert.equal(await page.locator('#quick button').nth(0).innerText(), '收 $200');
+  await page.locator('#quick button').nth(0).tap();
+  await page.waitForSelector('.ticket');
+  assert.match(await text(page, '.dialog'), /找零\s*\$40/);
+  await press(page, '完成');
+  // 統計有內用／外帶與時段
+  await page.locator('#history-open').tap();
+  await page.waitForSelector('.hist');
+  await press(page, '銷售統計');
+  await page.waitForSelector('text=各時段');
+  assert.match(await text(page, '.dialog'), /內用／外帶[\s\S]*外帶\s*2 筆[\s\S]*各時段[\s\S]*\d\d 點/);
   await ctx.close();
 });
 

@@ -52,9 +52,9 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 .sec-head { -webkit-flex: none; flex: none; width: 28px; margin: 2px; border-radius: 8px; color: #fff; font-size: 16px; font-weight: 800; letter-spacing: 3px;
   -webkit-writing-mode: vertical-rl; writing-mode: vertical-rl; text-align: center; padding: 6px 0; overflow: hidden; }
 .sec-cells { -webkit-flex: 1; flex: 1; min-width: 0; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; -webkit-align-content: flex-start; align-content: flex-start; }
-.sec-0 .sec-head { background: #c97a32; } #filters .sec-0 { border-bottom: 4px solid #c97a32; }
+.sec-0 .sec-head { background: #a85f1f; } #filters .sec-0 { border-bottom: 4px solid #a85f1f; }
 .sec-1 .sec-head { background: #b04434; } #filters .sec-1 { border-bottom: 4px solid #b04434; }
-.sec-2 .sec-head { background: #b8921c; } #filters .sec-2 { border-bottom: 4px solid #b8921c; }
+.sec-2 .sec-head { background: #8a6c0f; } #filters .sec-2 { border-bottom: 4px solid #8a6c0f; }
 .sec-3 .sec-head { background: #2f7a9c; } #filters .sec-3 { border-bottom: 4px solid #2f7a9c; }
 .sec-4 .sec-head { background: #7a5a9e; } #filters .sec-4 { border-bottom: 4px solid #7a5a9e; }
 .sec-5 .sec-head { background: #5a7f47; } #filters .sec-5 { border-bottom: 4px solid #5a7f47; }
@@ -68,7 +68,7 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 .card.half.big .card-name { color: #a23a29; }
 .card.half.small .card-name { color: #2f6b52; }
 .card.half .card-price { font-size: 18px; }
-.card.half .card-count { position: absolute; top: 1px; right: 1px; float: none; margin: 0; min-width: 22px; padding: 0 4px; font-size: 11px; line-height: 15px; }
+.card.half .card-count { position: absolute; top: 0; right: 0; float: none; margin: 0; min-width: 26px; padding: 0 5px; font-size: 14px; line-height: 17px; }
 .card.half.has { border-color: #214b3b; }
 .card-text { -webkit-flex: 1; flex: 1; min-width: 0; }
 .card-name { display: block; font-size: 22px; font-weight: 800; line-height: 1.15; letter-spacing: 1px; }
@@ -86,7 +86,7 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 .card.sel { box-shadow: inset 0 0 0 2px #214b3b; }
 
 #qty { -webkit-flex: none; flex: none; padding-top: 4px; }
-#qty-caption { font-size: 15px; font-weight: 700; color: #214b3b; padding: 0 2px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#qty-caption { font-size: 17px; font-weight: 700; color: #214b3b; padding: 0 2px 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #qty-keys { display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -2px -2px; }
 #qty-keys div { width: 10%; padding: 2px; }
 #qty-keys button { width: 100%; min-width: 0; min-height: 48px; padding: 0; font-size: 20px; font-weight: 700; }
@@ -94,6 +94,10 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 #order-head { -webkit-flex: none; flex: none; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding-bottom: 6px; }
 #order-title { -webkit-flex: 1; flex: 1; min-width: 0; font-size: 21px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #order-head.editing #order-title { color: #a23a29; }
+/* 修改舊單時整塊變紅框，避免把下一位客人的餐點加進舊單 */
+#order-side.editing { border: 3px solid #a23a29; padding: 6px; background: #fff4f1; }
+#order-side.editing #checkout { background: #a23a29; border-color: #a23a29; }
+#order-side.editing #order-count { display: none; }
 #order-count { -webkit-flex: none; flex: none; margin: 0 8px 0 4px; padding: 2px 10px; border-radius: 14px; background: #214b3b; color: #fff; font-size: 17px; font-weight: 800; white-space: nowrap; }
 #lines.up { box-shadow: inset 0 12px 10px -8px rgba(33,75,59,.35); }
 #lines.down { box-shadow: inset 0 -12px 10px -8px rgba(33,75,59,.35); }
@@ -106,7 +110,7 @@ input, select { border: 1px solid #b9b7a8; border-radius: 10px; background: #fff
 #lines { -webkit-flex: 1 1 0%; flex: 1 1 0%; min-height: 60px; border-top: 1px solid #e5e0d1; border-bottom: 1px solid #e5e0d1; }
 .empty { padding: 18px 8px; color: #59615a; }
 .line { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 4px 4px 4px 0; border-bottom: 1px solid #eeeadd; touch-action: manipulation; }
-.line.sel { background: #e2ecdd; }
+.line.sel { background: #e2ecdd; box-shadow: inset 5px 0 0 #214b3b; }
 .line button { touch-action: manipulation; }
 .line-name { -webkit-flex: 1 1 0%; flex: 1 1 0%; min-width: 0; text-align: left; border: 0; background: none; padding: 2px 8px; line-height: 1.2; }
 .line-name b { display: block; font-size: 21px; color: #16231b; }
@@ -184,6 +188,11 @@ h3.sub { margin: 10px 0 2px; font-size: 17px; color: #214b3b; }
 .pick.done .pick-top b { font-size: 22px; color: #59615a; }
 .pick.done .pick-items { color: #59615a; font-size: 16px; }
 .pick .fix { padding: 0 14px; }
+.pick-wait { margin-left: 10px; font-weight: 700; color: #214b3b; }
+.pick.slow, .pick.late { padding-left: 8px; padding-right: 8px; border-radius: 8px; }
+.pick.slow { background: #fff6d8; }
+.pick.late { background: #fde3dd; }
+.pick.late .pick-wait, .pick.late .pick-top b { color: #a23a29; }
 .set { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 4px 0; border-bottom: 1px solid #eeeadd; }
 .set-name { -webkit-flex: 1; flex: 1; min-width: 0; font-size: 17px; }
 .set .step { width: 52px; padding: 0; font-weight: 700; }
@@ -212,7 +221,7 @@ h3.sub { margin: 10px 0 2px; font-size: 17px; color: #214b3b; }
   .cell { width: 50%; } .card { min-height: 58px; } .card-egg { width: 48px; } .card-egg b { font-size: 15px; } .card-egg small { font-size: 12px; } .card-name { font-size: 19px; } .card-price { font-size: 17px; }
   .pair-name { font-size: 18px; } .card.half .card-name { font-size: 19px; margin-right: 3px; } .card.half .card-price { font-size: 16px; } .card.half { padding: 7px 2px 0; }
   .sec-head { width: 22px; font-size: 14px; letter-spacing: 1px; }
-  #main { padding: 5px; padding-bottom: calc(5px + env(safe-area-inset-bottom)); } #order-side { padding: 5px; }
+  #main { padding: 5px; padding-bottom: calc(5px + env(safe-area-inset-bottom)); } #order-side { padding: 5px; } #order-side.editing { padding: 3px; } #order-side.editing #checkout { font-size: 18px; letter-spacing: 0; }
   #qty-keys button { min-height: 44px; font-size: 18px; }
   #filters button { font-size: 15px; }
   #total { font-size: 42px; } #sum { font-size: 20px; } #pay { padding: 4px 6px 6px; } #cash { font-size: 16px; } .line-name b { font-size: 19px; } .line-name i { font-size: 17px; } .line .num { width: 34px; font-size: 22px; } .line .step { width: 44px; min-height: 44px; } #checkout { font-size: 26px; letter-spacing: 3px; } .money b { font-size: 26px; } .money .change b { font-size: 34px; line-height: 38px; }

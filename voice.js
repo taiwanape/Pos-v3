@@ -101,12 +101,15 @@
     if (!s || !window.SpeechSynthesisUtterance) return false;
     latest++;
     stop();
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
     try { s.cancel(); } catch (e) {}
-    var u = new SpeechSynthesisUtterance(text), vs = s.getVoices ? s.getVoices() : [];
+    var u = api.utterance = new SpeechSynthesisUtterance(text), vs = s.getVoices ? s.getVoices() : [];
     u.lang = 'zh-TW';
     u.rate = 0.9;
     for (var i = 0; i < vs.length; i++) if (/zh[-_]TW/i.test(vs[i].lang)) { u.voice = vs[i]; break; }
     s.speak(u);
+    // Safari 有時停在暫停狀態，不叫 resume 就沒聲音
+    try { s.resume(); } catch (e) {}
     return true;
   };
 }());
