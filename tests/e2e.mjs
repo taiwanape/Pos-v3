@@ -118,7 +118,7 @@ test('快選份數、加蛋、現金、結帳 001→002、列印、重整後查�
   await page.waitForSelector('html[data-ready]');
   await page.locator('#history-open').tap();
   await page.waitForSelector('.hist');
-  assert.match(await text(page, '.today'), /今日 2 筆.*\$1275/);
+  assert.match(await text(page, '.today'), /今日 \d+\/\d+（.）\s*營業額\s*\$1275\s*2 筆　現金 \$1275/);
   await page.locator('input[type=tel]').fill('001');
   assert.equal(await page.locator('.hist').count(), 1);
   await page.locator('.hist .open').tap();
@@ -296,7 +296,13 @@ test('卡片直接加蛋、收整張鈔票一鍵結帳、作廢與恢復', async
   await press(page, '完成');
   await page.locator('#history-open').tap();
   await page.waitForSelector('.hist');
-  assert.match(await text(page, '.today'), /今日 1 筆\s*營收 \$15\s*作廢 1 筆/);
+  assert.match(await text(page, '.today'), /營業額\s*\$15\s*1 筆　作廢 1 筆/);
+  await page.screenshot({ path: `${shots}/${name}-history.png` });
+  // 全部日期：每天一列小計
+  await page.locator('.dialog select').selectOption('');
+  await page.waitForSelector('.day-head');
+  assert.match(await text(page, '.day-head'), /今日 \d+\/\d+（.）\s*1 筆\s*\$15/);
+  assert.match(await text(page, '.today'), /全部日期 營業額\s*\$15/);
   assert.equal(await page.locator('.hist.void .fix').count(), 0);
   await page.screenshot({ path: `${shots}/${name}-void-history.png` });
   const [dl] = await Promise.all([page.waitForEvent('download'), press(page, '匯出 CSV')]);

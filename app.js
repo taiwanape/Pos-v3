@@ -504,6 +504,21 @@
     var n = live(list).length, off = list.length - n;
     return n + ' 筆　營收 $' + sumOf(list) + (off ? '　作廢 ' + off + ' 筆' : '');
   }
+  // 12/12（六）
+  function dayName(day) {
+    var p = day.split('-'), w = new Date(+p[0], +p[1] - 1, +p[2]).getDay();
+    return +p[1] + '/' + +p[2] + '（' + '日一二三四五六'.charAt(w) + '）';
+  }
+  // 營業額大字＋筆數與付款方式
+  function daySummary(box, list, title) {
+    empty(box);
+    var byPay = {}, parts = [];
+    live(list).forEach(function (o) { var w = payOf(o); byPay[w] = (byPay[w] || 0) + o.total; });
+    ['現金'].concat(PAYS).forEach(function (w) { if (byPay[w] !== undefined) parts.push(w + ' $' + byPay[w]); });
+    var off = list.length - live(list).length;
+    add(box, add(el('div', 'day-top'), el('span', 'day-title', title + ' 營業額'), el('b', 'day-total', '$' + sumOf(list))),
+      el('div', 'day-sub', live(list).length + ' 筆' + (off ? '　作廢 ' + off + ' 筆' : '') + (parts.length ? '　' + parts.join('・') : '')));
+  }
   function history(fresh) {
     var today = Store.now().date;
     if (fresh) view = { date: today, search: '', limit: PAGE };
@@ -523,7 +538,15 @@
       empty(list);
       var key = view.search.replace(/\D/g, ''), hits = orders.filter(function (o) { return !key || o.queue === +key; });
       if (!hits.length) add(list, el('div', 'empty', key ? '這個日期沒有 ' + pad(key) + ' 號。' : '沒有購買紀錄。'));
+      // 全部日期：每一天前面加一列，寫那天的筆數與營業額
+      var perDay = {}, lastDay = '';
+      if (!view.date) orders.forEach(function (o) { (perDay[o.date] || (perDay[o.date] = [])).push(o); });
       hits.slice(0, view.limit).forEach(function (o) {
+        if (!view.date && o.date !== lastDay) {
+          lastDay = o.date;
+          var dl = perDay[o.date] || [];
+          add(list, add(el('div', 'day-head'), el('span', '', (o.date === today ? '今日 ' : '') + (o.date ? dayName(o.date) : '日期不明')), el('span', '', live(dl).length + ' 筆'), el('b', '', '$' + sumOf(dl))));
+        }
         var row = el('div', 'hist' + (o.voided ? ' void' : '')), open = btn('', 'open', function () { receipt(o, '訂單明細', true); });
         add(open, el('b', '', pad(o.queue) + ' 號'), document.createTextNode(o.voided ? '已作廢' : o.dining + (o.pay ? '・' + o.pay : '')), el('em', '', '$' + o.total),
           el('small', '', (view.date ? '' : o.date + ' ') + o.time + '　' + o.items.map(function (it) { return label(it) + '×' + it.qty; }).join('、')));
@@ -536,12 +559,12 @@
       Store.list(view.date, function (err, out) {
         if (err) { top.textContent = '讀不到購買紀錄，請重新整理頁面。'; return; }
         orders = out;
+        daySummary(top, out, !view.date ? '全部日期' : view.date === today ? '今日 ' + dayName(today) : dayName(view.date));
         draw();
       });
     }
     pick.addEventListener('change', function () { view.date = pick.value; view.limit = PAGE; load(); });
     find.addEventListener('input', function () { view.search = find.value; draw(); });
-    Store.list(today, function (err, out) { if (!err) top.textContent = '今日 ' + dayLine(out); });
     Store.dates(function (err, dates) {
       dates = dates || [];
       if (dates.indexOf(today) < 0) dates.unshift(today);
