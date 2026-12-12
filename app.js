@@ -739,8 +739,11 @@
     });
     add(d.body, file);
     // 只是狀態說明，不會主動跳提醒
-    var info = el('p', 'note small', ''), parts = { v: '', keep: '', wake: '' };
-    function paint() { info.textContent = [parts.v, parts.keep, parts.wake].filter(function (x) { return x; }).join('　｜　'); }
+    var info = el('p', 'note small', ''), parts = { v: '', mode: '', keep: '', wake: '' };
+    var app = navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    // 主畫面 App 和 Safari 分頁的紀錄是分開存的，標出現在是哪一個
+    parts.mode = app ? '目前開啟方式：主畫面 App' : '目前開啟方式：Safari 分頁';
+    function paint() { info.textContent = [parts.v, parts.mode, parts.keep, parts.wake].filter(function (x) { return x; }).join('　｜　'); }
     parts.wake = everLocked ? '螢幕常亮：已開啟' : navigator.wakeLock ? '' : '這台無法自動保持螢幕開啟，請到 設定＞螢幕顯示與亮度＞自動鎖定 選「永不」';
     try {
       if (window.caches && caches.keys) caches.keys().then(function (keys) {

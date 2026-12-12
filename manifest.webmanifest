@@ -1,0 +1,12 @@
+{
+  "name": "五結大腸麵線 點餐",
+  "short_name": "五結點餐",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#183a2d",
+  "theme_color": "#183a2d",
+  "icons": [
+    { "src": "assets/icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

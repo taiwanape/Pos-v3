@@ -48,6 +48,12 @@ const rows = p => p.evaluate(() => new Promise(r => Store.list('', (e, l) => r(l
 test('菜單 21 項、價格與順序和 menu.json 相同', async () => {
   const { ctx, page } = await open(1180, 820);
   const menu = JSON.parse(fs.readFileSync(path.join(root, 'menu.json')));
+  // 加入主畫面後全螢幕：manifest 與 Apple 的 meta 都要在
+  assert.equal(await page.getAttribute('link[rel=manifest]', 'href'), 'manifest.webmanifest');
+  assert.equal(await page.getAttribute('meta[name=apple-mobile-web-app-capable]', 'content'), 'yes');
+  const mf = JSON.parse(fs.readFileSync(path.join(root, 'manifest.webmanifest'), 'utf8'));
+  assert.equal(mf.display, 'standalone');
+  assert(fs.readFileSync(path.join(root, 'sw.js'), 'utf8').includes("'manifest.webmanifest'"));
   const seen = await page.$$eval('.card', l => l.map(c => [+c.dataset.id, c.getAttribute('aria-label') || c.querySelector('.card-name').textContent, c.querySelector('.card-price').textContent]));
   const byId = (a, b) => a[0] - b[0];
   assert.deepEqual(seen.slice().sort(byId), menu.map(m => [m.id, m.name, '$' + m.price]).sort(byId));
